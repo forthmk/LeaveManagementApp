@@ -1,0 +1,343 @@
+<!-- ── TOAST ── -->
+<div *ngIf="toastVisible" class="toast" [class.toast-success]="toastType === 'success'"
+  [class.toast-error]="toastType === 'error'">
+  <span class="toast-icon">{{ toastType === 'success' ? '✓' : '✕' }}</span>
+  {{ toastMessage }}
+</div>
+
+<!-- ── STAT CARDS ── -->
+<div class="stat-grid">
+  <div class="stat-card primary">
+    <div class="stat-label">Vacation Leave Left</div>
+    <div class="stat-value">{{ getRemaining('VL') }}</div>
+    <div class="stat-sub">of {{ getTotal('VL') }} days — year {{ selectedYear }}</div>
+  </div>
+  <div class="stat-card warning">
+    <div class="stat-label">Sick Leave Left</div>
+    <div class="stat-value">{{ getRemaining('SL') }}</div>
+    <div class="stat-sub">of {{ getTotal('SL') }} days — year {{ selectedYear }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Pending Requests</div>
+    <div class="stat-value">{{ getPendingCount() }}</div>
+    <div class="stat-sub">awaiting approval</div>
+  </div>
+  <div class="stat-card success">
+    <div class="stat-label">Approved This Year</div>
+    <div class="stat-value">{{ getApprovedCount() }}</div>
+    <div class="stat-sub">leave requests in {{ selectedYear }}</div>
+  </div>
+</div>
+
+<!-- ── TEAM LEAVE CALENDAR ── -->
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">Team Leave Calendar</div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <button class="btn btn-sm" (click)="prevMonth()">&#8249;</button>
+      <span style="font-size:13px; font-weight:500; min-width:140px; text-align:center;">
+        {{ monthLabel }}
+      </span>
+      <button class="btn btn-sm" (click)="nextMonth()">&#8250;</button>
+      <select class="form-control" style="width:auto; padding:5px 10px; font-size:12px;" [(ngModel)]="selectedDept">
+        <option *ngFor="let d of departments">{{ d }}</option>
+      </select>
+    </div>
+  </div>
+  <div class="card-body">
+
+    <!-- Legend -->
+    <div class="cal-legend">
+      <div class="cal-legend-item">
+        <div class="cal-dot" style="background:#E6F1FB;"></div>VL
+      </div>
+      <div class="cal-legend-item">
+        <div class="cal-dot" style="background:#FAEEDA;"></div>SL
+      </div>
+      <div class="cal-legend-item">
+        <div class="cal-dot" style="background:#FBEAF0; border:1px solid #F4C0D1;"></div>EL
+      </div>
+      <div class="cal-legend-item">
+        <div class="cal-dot" style="background:#FCEBEB;"></div>ABS
+      </div>
+      <div class="cal-legend-item">
+        <div class="cal-dot" style="background:#EAF3DE;"></div>Holiday
+      </div>
+    </div>
+
+    <div *ngIf="isLoading" style="padding:2rem; text-align:center; color:var(--text-muted); font-size:13px;">
+      Loading calendar...
+    </div>
+
+    <!-- Full-month weekday-only scrollable grid -->
+    <div *ngIf="!isLoading" style="overflow-x:auto;">
+      <div class="cal-grid" [style.grid-template-columns]="'200px repeat(' + weekDays.length + ', minmax(36px, 1fr))'">
+
+        <!-- Header: Employee label -->
+        <div class="cal-hdr name-hdr">Employee</div>
+
+        <!-- Header: One column per weekday (Mon–Fri) -->
+        <div class="cal-hdr" *ngFor="let day of weekDays" [class.cal-hdr-today]="isToday(day)"
+          [class.cal-hdr-holiday]="isHoliday(day)" [class.cal-hdr-week-start]="day.getDay() === 1"
+          [title]="isHoliday(day) ? getHolidayName(day) : ''">
+          <div style="font-size:9px; color:var(--text-muted);">{{ day | date:'EEE' }}</div>
+          <div style="font-size:12px; font-weight:700;">{{ day | date:'d' }}</div>
+        </div>
+
+        <!-- Empty state -->
+        <ng-container *ngIf="filteredEmployees.length === 0">
+          <div style="grid-column: 1 / -1; text-align:center; padding:40px; color:var(--text-muted);">
+            No employees found.
+          </div>
+        </ng-container>
+
+        <!-- Employee rows -->
+        <ng-container *ngFor="let emp of filteredEmployees">
+
+          <!-- Name cell -->
+          <div class="cal-row-label">
+            <div>
+              <div style="font-size:12px; font-weight:600; color:var(--text);">
+                {{ emp.employee_FullName }}
+              </div>
+              <div style="display:flex; align-items:center; gap:5px; margin-top:2px; flex-wrap:wrap;">
+                <span class="team-tag" [style.background]="deptBg(emp.employee_Department ?? '')"
+                  [style.color]="deptColor(emp.employee_Department ?? '')">
+                  {{ emp.employee_Department }}
+                </span>
+                <span *ngIf="emp.employee_JoiningDate" class="joining-tag"
+                  [title]="'Joined: ' + (emp.employee_JoiningDate | date:'mediumDate')">
+                  📅 {{ formatJoiningDate(emp.employee_JoiningDate) }}
+                </span>
+                <span *ngIf="isOnProbation(emp.employee_JoiningDate)" class="probation-tag">
+                  Probation
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Day cells — weekdays only, week separator on Monday -->
+          <div class="cal-cell" *ngFor="let day of weekDays" [class.today]="isToday(day)"
+            [class.cal-week-start]="day.getDay() === 1" [ngClass]="getCellClass(emp, day)"
+            [title]="isHoliday(day) ? getHolidayName(day) : getCellText(emp, day)">
+            {{ getCellText(emp, day) }}
+          </div>
+
+        </ng-container>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── BOTTOM TWO COL ── -->
+<div class="two-col">
+
+  <!-- LEFT: Recent Requests -->
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Recent Leave Requests</div>
+        <button class="btn btn-sm" (click)="goToMyRequests()">View all</button>
+      </div>
+      <div class="table-wrap">
+        <div *ngIf="isLoadingRequests" style="padding:1.5rem;text-align:center;color:var(--text-muted);font-size:13px;">
+          Loading...
+        </div>
+        <table *ngIf="!isLoadingRequests">
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>Dates</th>
+              <th>Days</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let req of recentRequests">
+              <td>
+                <span class="badge" [class]="'badge-' + (req.leaveCategory_Code ?? 'lv').toLowerCase()">
+                  {{ req.leaveCategory_Code ?? '—' }}
+                </span>
+              </td>
+              <td>{{ formatDate(req.leaveRequest_DateFrom) }} – {{ formatDate(req.leaveRequest_DateTo) }}</td>
+              <td>{{ req.leaveRequest_TotalDays }}</td>
+              <td>
+                <span class="badge" [class]="getStatusClass(req.leaveRequest_Status)">
+                  {{ req.leaveRequest_Status }}
+                </span>
+              </td>
+            </tr>
+            <tr *ngIf="recentRequests.length === 0">
+              <td colspan="4" style="text-align:center;color:var(--text-muted);padding:1.5rem;">
+                No recent requests.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Pending Approvals — only for Approver/Admin -->
+  <div *ngIf="session?.role === 'Approver' || session?.role === 'Admin'">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Pending Approvals</div>
+        <span class="badge badge-pending" *ngIf="pendingList.length > 0">
+          {{ pendingList.length }} pending
+        </span>
+      </div>
+      <div style="padding:12px;">
+
+        <div *ngIf="isLoadingApprovals"
+          style="padding:1.5rem;text-align:center;color:var(--text-muted);font-size:13px;">
+          Loading...
+        </div>
+
+        <div *ngIf="!isLoadingApprovals && pendingList.length === 0"
+          style="padding:1.5rem;text-align:center;color:var(--text-muted);font-size:13px;">
+          No pending approvals.
+        </div>
+
+        <div *ngFor="let item of pendingList" class="request-card" (click)="openApprovalModal(item)">
+          <div class="req-avatar">{{ getInitials(item.employee_FullName) }}</div>
+          <div class="req-info">
+            <div class="req-name">{{ item.employee_FullName }}</div>
+            <div class="req-meta">
+              {{ item.leaveCategory_Code ?? item.leaveCategory_Name }} ·
+              {{ formatDate(item.leaveRequest_DateFrom) }} –
+              {{ formatDate(item.leaveRequest_DateTo) }} ·
+              {{ item.leaveRequest_TotalDays }} day(s) ·
+              {{ item.employee_Department }}
+            </div>
+            <div class="req-reason" *ngIf="item.leaveRequest_Reason">
+              "{{ item.leaveRequest_Reason }}"
+            </div>
+            <div class="req-actions" (click)="$event.stopPropagation()">
+              <ng-container *ngIf="canActOn(item); else ownRequestNotice">
+                <button class="btn btn-sm btn-primary" [disabled]="actionInProgress"
+                  (click)="quickApprove(item, $event)">
+                  Approve
+                </button>
+                <button class="btn btn-sm" [disabled]="actionInProgress" (click)="quickReject(item, $event)">
+                  Reject
+                </button>
+              </ng-container>
+              <ng-template #ownRequestNotice>
+                <span style="font-size:11px; color:var(--text-muted); font-style:italic;">Pending Admin Approval</span>
+              </ng-template>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── APPROVAL DETAIL / REJECT MODAL ── -->
+<div class="modal-overlay" *ngIf="showApprovalModal" (click)="closeApprovalModal()">
+  <div class="modal-box" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-title">
+        {{ isRejecting ? 'Reject Leave Request' : 'Leave Request Details' }}
+      </span>
+      <button class="modal-close" (click)="closeApprovalModal()">&#x2715;</button>
+    </div>
+
+    <div class="modal-body" *ngIf="selectedApproval">
+      <div class="modal-employee">
+        <div class="req-avatar req-avatar-lg">
+          {{ getInitials(selectedApproval.employee_FullName) }}
+        </div>
+        <div>
+          <div style="font-size:15px;font-weight:600;">
+            {{ selectedApproval.employee_FullName }}
+          </div>
+          <div style="font-size:12px;color:var(--text-muted);">
+            {{ selectedApproval.employee_Department }}
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-fields">
+        <div class="modal-field">
+          <div class="modal-field-label">Ref No.</div>
+          <div class="modal-field-val">{{ selectedApproval.leaveRequest_RefNo ?? '—' }}</div>
+        </div>
+        <div class="modal-field">
+          <div class="modal-field-label">Status</div>
+          <div class="modal-field-val">
+            <span class="badge" [class]="getStatusClass(selectedApproval.leaveRequest_Status)">
+              {{ selectedApproval.leaveRequest_Status }}
+            </span>
+          </div>
+        </div>
+        <div class="modal-field">
+          <div class="modal-field-label">Leave Type</div>
+          <div class="modal-field-val">
+            {{ selectedApproval.leaveCategory_Name ?? selectedApproval.leaveCategory_Code ?? '—' }}
+          </div>
+        </div>
+        <div class="modal-field">
+          <div class="modal-field-label">Total Days</div>
+          <div class="modal-field-val">{{ selectedApproval.leaveRequest_TotalDays }}</div>
+        </div>
+        <div class="modal-field">
+          <div class="modal-field-label">Date From</div>
+          <div class="modal-field-val">{{ formatDate(selectedApproval.leaveRequest_DateFrom) }}</div>
+        </div>
+        <div class="modal-field">
+          <div class="modal-field-label">Date To</div>
+          <div class="modal-field-val">{{ formatDate(selectedApproval.leaveRequest_DateTo) }}</div>
+        </div>
+        <div class="modal-field modal-field-full" *ngIf="selectedApproval.leaveRequest_Reason">
+          <div class="modal-field-label">Reason</div>
+          <div class="modal-field-val">"{{ selectedApproval.leaveRequest_Reason }}"</div>
+        </div>
+      </div>
+
+      <div *ngIf="isRejecting" style="margin-top:14px;">
+        <label style="font-size:11px;font-weight:600;text-transform:uppercase;
+                      letter-spacing:.04em;color:var(--text-muted);display:block;margin-bottom:6px;">
+          Rejection Reason <span style="color:var(--danger);">*</span>
+        </label>
+        <textarea class="form-control" [(ngModel)]="rejectReason" rows="3"
+          placeholder="Enter reason for rejection...">
+        </textarea>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <ng-container *ngIf="!isRejecting">
+        <button class="btn" (click)="closeApprovalModal()" [disabled]="actionInProgress">
+          Close
+        </button>
+        <ng-container *ngIf="canActOn(selectedApproval!)">
+          <button class="btn" style="color:var(--danger);border-color:#fecaca;" (click)="isRejecting = true"
+            [disabled]="actionInProgress">
+            Reject
+          </button>
+          <button class="btn btn-primary" [disabled]="actionInProgress" (click)="doApprove(selectedApproval!)">
+            {{ actionInProgress ? 'Processing...' : 'Approve' }}
+          </button>
+        </ng-container>
+        <ng-container *ngIf="!canActOn(selectedApproval!)">
+          <span style="font-size:11px; color:var(--text-muted); font-style:italic;">Pending Admin Approval</span>
+        </ng-container>
+      </ng-container>
+      <ng-container *ngIf="isRejecting">
+        <button class="btn" (click)="isRejecting = false; rejectReason = ''" [disabled]="actionInProgress">
+          Cancel Reject
+        </button>
+        <button class="btn btn-danger" [disabled]="!rejectReason.trim() || actionInProgress" (click)="doReject()">
+          {{ actionInProgress ? 'Processing...' : 'Submit Reject' }}
+        </button>
+      </ng-container>
+    </div>
+
+  </div>
+</div>

@@ -1,0 +1,122 @@
+:root {
+  --primary: #185FA5;
+  --primary-mid: #378ADD;
+  --primary-dark: #0C447C;
+  --border: #e2e0d8;
+  --bg: #f5f4f0;
+  --card: #ffffff;
+  --text: #2C2C2A;
+  --text-muted: #5F5E5A;
+  --font: 'Segoe UI', system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: var(--font);
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* ── Card ───────────────── */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin-bottom: 20px;
+}
+
+.card-header {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.card-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* ── Table ───────────────── */
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+thead th {
+  text-align: left;
+  padding: 8px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+}
+
+tbody td {
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(0,0,0,0.04);
+}
+
+tbody tr:hover {
+  background: rgba(0,0,0,0.02);
+}
+
+/* ── Buttons ───────────────── */
+.btn {
+  padding: 7px 16px;
+  border-radius: 7px;
+  font-size: 13px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+
+.btn:hover {
+  background: var(--bg);
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: white;
+  border-color: var(--primary);
+}
+
+.btn-primary:hover {
+  background: var(--primary-dark);
+}
+
+.btn-sm {
+  padding: 5px 12px;
+  font-size: 12px;
+}
+
+/* ── Badge ───────────────── */
+.badge {
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.badge-pmo { background: #E6F1FB; color: #185FA5; }
+.badge-fec { background: #EAF3DE; color: #3B6D11; }
+.badge-itp { background: #FAEEDA; color: #BA7517; }
+.badge-web { background: #FBEAF0; color: #993556; }
+.badge-mob { background: #EEEDFE; color: #534AB7; }
+.badge-qa  { background: #f1efe8; color: #5F5E5A; }
+.badge-default { background: #f3f4f6; color: #374151; }
+
+.badge-active { background: #EAF3DE; color: #3B6D11; }
+.badge-inactive { background: #f1efe8; color: #5F5E5A; }

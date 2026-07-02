@@ -1,0 +1,177 @@
+<!-- holidays.html -->
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">Holiday Management</div>
+    <div class="hm-header-actions">
+      <button class="btn btn-outline btn-sm" (click)="downloadTemplate()" title="Download CSV Template">
+        📥 Template
+      </button>
+      <button class="btn btn-outline btn-sm" (click)="openImportModal()" title="Import holidays from CSV">
+        📤 Import CSV
+      </button>
+      <button class="btn btn-primary btn-sm" (click)="openAddModal()">+ Add Holiday</button>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div class="hm-loading" *ngIf="isLoading">
+    <span class="hm-spinner"></span> Loading holidays...
+  </div>
+
+  <!-- Table -->
+  <div class="table-wrap" *ngIf="!isLoading">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Holiday Name</th>
+          <th>Date</th>
+          <th>Description</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let h of holidays; let i = index; trackBy: trackById">
+          <td>{{ i + 1 }}</td>
+          <td>{{ h.holiday_Name }}</td>
+          <td><span class="hm-date-badge">{{ formatDate(h.holiday_Date) }}</span></td>
+          <td>{{ h.holiday_Description }}</td>
+          <td>
+            <div class="hm-actions-cell">
+              <button class="btn btn-sm hm-btn-edit" (click)="openEditModal(h)">Edit</button>
+              <button class="btn btn-sm hm-btn-delete" (click)="openDeleteConfirm(h.holiday_Id!)">Delete</button>
+            </div>
+          </td>
+        </tr>
+        <tr *ngIf="holidays.length === 0">
+          <td colspan="5" class="hm-empty">No holidays found.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Toast -->
+<div *ngIf="toast" class="hm-toast"
+  [class.hm-toast--success]="toast.type === 'success'"
+  [class.hm-toast--error]="toast.type === 'error'">
+  <span class="hm-toast__icon">{{ toast.type === 'success' ? '✓' : '✕' }}</span>
+  {{ toast.message }}
+</div>
+
+<!-- ── ADD / EDIT MODAL ── -->
+<div class="hm-modal-overlay" *ngIf="showAddEditModal">
+  <div class="hm-modal">
+    <div class="hm-modal__header">
+      <h3 class="hm-modal__title">{{ isEditMode ? 'Edit Holiday' : 'Add Holiday' }}</h3>
+      <button class="hm-modal__close" (click)="closeAddEditModal()">✕</button>
+    </div>
+    <div class="hm-modal__body">
+      <div class="hm-field">
+        <label class="hm-label">Holiday Name <span class="hm-required">*</span></label>
+        <input type="text" class="hm-input" placeholder="e.g., New Year's Day"
+               [(ngModel)]="form.holiday_Name" />
+      </div>
+      <div class="hm-field">
+        <label class="hm-label">Date <span class="hm-required">*</span></label>
+        <input type="date" class="hm-input" [(ngModel)]="form.holiday_Date" />
+      </div>
+      <div class="hm-field">
+        <label class="hm-label">Description (Optional)</label>
+        <textarea class="hm-input" placeholder="Holiday description"
+                  [(ngModel)]="form.holiday_Description"></textarea>
+      </div>
+    </div>
+    <div class="hm-modal__footer">
+      <button class="hm-btn-cancel" (click)="closeAddEditModal()" [disabled]="isSaving">Cancel</button>
+      <button class="hm-btn-save" (click)="saveHoliday()" [disabled]="isSaving">
+        <span *ngIf="isSaving" class="hm-spinner hm-spinner--sm"></span>
+        {{ isSaving ? 'Saving...' : (isEditMode ? 'Update Holiday' : 'Add Holiday') }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ── DELETE CONFIRM MODAL ── -->
+<div class="hm-modal-overlay" *ngIf="showDeleteConfirm">
+  <div class="hm-modal hm-modal--sm">
+    <div class="hm-modal__header">
+      <h3 class="hm-modal__title hm-modal__title--danger">Delete Holiday</h3>
+      <button class="hm-modal__close" (click)="closeDeleteConfirm()">✕</button>
+    </div>
+    <div class="hm-modal__body">
+      <p class="hm-confirm-text">Are you sure you want to delete this holiday? This action cannot be undone.</p>
+    </div>
+    <div class="hm-modal__footer">
+      <button class="hm-btn-cancel" (click)="closeDeleteConfirm()" [disabled]="isDeleting">Cancel</button>
+      <button class="hm-btn-delete-confirm" (click)="confirmDelete()" [disabled]="isDeleting">
+        <span *ngIf="isDeleting" class="hm-spinner hm-spinner--sm"></span>
+        {{ isDeleting ? 'Deleting...' : 'Delete' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ── CSV IMPORT MODAL (NEW) ── -->
+<div class="hm-modal-overlay" *ngIf="showImportModal">
+  <div class="hm-modal hm-modal--import">
+    <div class="hm-modal__header">
+      <h3 class="hm-modal__title">Import Holidays from CSV</h3>
+      <button class="hm-modal__close" (click)="closeImportModal()">✕</button>
+    </div>
+    <div class="hm-modal__body">
+
+      <!-- Instructions -->
+      <div class="csv-instructions">
+        <strong>Required format:</strong>
+        <code>holiday_name, holiday_date (YYYY-MM-DD), description (optional)</code>
+        <br />
+        <span style="font-size:11.5px; color:#667085;">
+          Download the 📥 Template for a pre-filled example with 14 Philippine holidays.
+        </span>
+      </div>
+
+      <!-- File picker -->
+      <div class="hm-field">
+        <label class="hm-label">Select CSV File</label>
+        <input type="file" accept=".csv" class="hm-input hm-file-input"
+               (change)="onFileSelected($event)" #csvFileInput />
+      </div>
+
+      <!-- Error -->
+      <div *ngIf="importError" class="csv-error">{{ importError }}</div>
+
+      <!-- Preview table -->
+      <div *ngIf="csvPreviewRows.length > 0" class="csv-preview-wrap">
+        <div class="csv-preview-label">
+          Preview (first {{ csvPreviewRows.length }} row{{ csvPreviewRows.length > 1 ? 's' : '' }} of {{ csvTotalRows }} total):
+        </div>
+        <table class="csv-preview-table">
+          <thead>
+            <tr><th>Name</th><th>Date</th><th>Description</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of csvPreviewRows" [class.csv-row-error]="row.error">
+              <td>{{ row.holiday_Name }}</td>
+              <td>{{ row.holiday_Date }}</td>
+              <td>{{ row.holiday_Description }}</td>
+              <td>
+                <span *ngIf="!row.error" class="csv-status-ok">✓ OK</span>
+                <span *ngIf="row.error" class="csv-status-err">⚠ {{ row.error }}</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+    <div class="hm-modal__footer">
+      <button class="hm-btn-cancel" (click)="closeImportModal()" [disabled]="isImporting">Cancel</button>
+      <button class="hm-btn-save" (click)="importCSV()"
+              [disabled]="isImporting || csvAllRows.length === 0">
+        <span *ngIf="isImporting" class="hm-spinner hm-spinner--sm"></span>
+        {{ isImporting ? 'Importing...' : 'Import ' + csvAllRows.length + ' Holiday(s)' }}
+      </button>
+    </div>
+  </div>
+</div>

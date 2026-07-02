@@ -1,0 +1,285 @@
+<div class="view" id="view-leave-types">
+
+  <!-- SUCCESS / ERROR MESSAGES -->
+  <div *ngIf="successMessage" class="alert alert-success" style="max-width:750px; margin-bottom:12px;">
+    {{ successMessage }}
+  </div>
+  <div *ngIf="errorMessage && !showForm" class="alert alert-danger" style="max-width:750px; margin-bottom:12px;">
+    {{ errorMessage }}
+  </div>
+
+  <!-- ── TABLE CARD ──────────────────────────────────────────────── -->
+  <div class="card" style="max-width:750px;">
+    <div class="card-header">
+      <div class="card-title">Leave Types</div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-secondary btn-sm" (click)="openAutoAssignModal()">
+          🔍 Preview Credits
+        </button>
+        <button class="btn btn-primary btn-sm" (click)="openAddForm()">+ Add Type</button>
+      </div>
+    </div>
+
+    <!-- INFO NOTE -->
+    <div class="info-note">
+      <span class="info-icon">ℹ</span>
+      <span>
+        <strong>Note:</strong> Default credits (VL: 5–10 days, SL: 5 days) are auto-assigned based on
+        probation &amp; anniversary status. Special leaves (Paternity/Maternity) can only be assigned by admins.
+      </span>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Leave Type</th>
+            <th>Code</th>
+            <th>Credits</th>
+            <th>Requires Time</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+
+          <tr *ngIf="isLoadingTable">
+            <td colspan="7" style="text-align:center; padding:20px; color:gray;">Loading...</td>
+          </tr>
+
+          <tr *ngIf="!isLoadingTable && categories.length === 0">
+            <td colspan="7" style="text-align:center; padding:20px; color:gray;">No leave types found.</td>
+          </tr>
+
+          <tr *ngFor="let cat of categories; let i = index">
+            <td>{{ i + 1 }}</td>
+            <td>
+              {{ cat.leaveCategory_Name }}
+              <span *ngIf="isSpecialLeave(cat.leaveCategory_Code)" class="admin-badge">Admin Only</span>
+            </td>
+            <td><span class="badge">{{ cat.leaveCategory_Code }}</span></td>
+            <td>
+              <span *ngIf="cat.leaveCategory_Code === 'VL'" class="auto-credit-hint">
+                5–10 days <span class="hint-label">auto</span>
+              </span>
+              <span *ngIf="cat.leaveCategory_Code === 'SL'" class="auto-credit-hint">
+                5 days <span class="hint-label">auto</span>
+              </span>
+              <span *ngIf="cat.leaveCategory_Code !== 'VL' && cat.leaveCategory_Code !== 'SL'">
+                {{ cat.leaveCategory_Credits }} {{ cat.leaveCategory_CreditType }}
+              </span>
+            </td>
+            <td>{{ cat.leaveCategory_RequiresTime ? 'Yes' : 'No' }}</td>
+            <td>
+              <span class="badge"
+                [style.background]="(cat.leaveCategory_Status ?? '').toLowerCase() === 'active' ? '#EAF3DE' : '#FFE5E5'"
+                [style.color]="(cat.leaveCategory_Status ?? '').toLowerCase() === 'active' ? 'green' : 'red'">
+                {{ cat.leaveCategory_Status }}
+              </span>
+            </td>
+            <td style="display:flex; gap:5px;">
+              <button class="btn btn-sm" (click)="openEditForm(cat)">Edit</button>
+              <button class="btn btn-sm"
+                [class.btn-danger]="cat.leaveCategory_Status === 'Active'"
+                [class.btn-success]="cat.leaveCategory_Status !== 'Active'"
+                (click)="confirmToggleStatus(cat)">
+                {{ cat.leaveCategory_Status === 'Active' ? 'Deactivate' : 'Activate' }}
+              </button>
+            </td>
+          </tr>
+
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── FORM CARD ───────────────────────────────────────────────── -->
+  <div class="card" style="max-width:750px; margin-top:16px;" *ngIf="showForm && selectedCategory">
+    <div class="card-header">
+      <div class="card-title">{{ isEditing ? 'Edit Leave Type' : 'Add Leave Type' }}</div>
+    </div>
+    <div class="card-body">
+
+      <div *ngIf="errorMessage" class="alert alert-danger" style="margin-bottom:14px;">
+        {{ errorMessage }}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Leave Type Name</label>
+        <input type="text" class="form-control" [(ngModel)]="selectedCategory.leaveCategory_Name"
+          placeholder="e.g. Vacation Leave" />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Code</label>
+        <input type="text" class="form-control" [(ngModel)]="selectedCategory.leaveCategory_Code"
+          placeholder="e.g. VL" />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Credits</label>
+        <input type="number" class="form-control" [(ngModel)]="selectedCategory.leaveCategory_Credits" min="1" />
+        <div class="form-hint"
+          *ngIf="selectedCategory.leaveCategory_Code.toUpperCase() === 'VL'">
+          VL credits are auto-assigned (5–10 days) based on anniversary status. This value is the default cap.
+        </div>
+        <div class="form-hint"
+          *ngIf="selectedCategory.leaveCategory_Code.toUpperCase() === 'SL'">
+          SL credits are auto-assigned (5 days) after probation.
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Credit Type</label>
+        <select class="form-control" [(ngModel)]="selectedCategory.leaveCategory_CreditType">
+          <option disabled value="">Select type...</option>
+          <option value="per year">per year</option>
+          <option value="per use">per use</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Requires Time?</label>
+        <input type="checkbox" [(ngModel)]="selectedCategory.leaveCategory_RequiresTime" />
+      </div>
+
+      <div class="form-group" *ngIf="isEditing">
+        <label class="form-label">Status</label>
+        <select class="form-control" [(ngModel)]="selectedCategory.leaveCategory_Status">
+          <option value="Active">Active</option>
+          <option value="Inactive">Inactive</option>
+        </select>
+      </div>
+
+      <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:16px;">
+        <button class="btn" (click)="cancelForm()" [disabled]="isLoading">Cancel</button>
+        <button class="btn btn-primary" (click)="saveCategory()" [disabled]="
+          isLoading ||
+          !selectedCategory.leaveCategory_Name.trim() ||
+          !selectedCategory.leaveCategory_Code.trim() ||
+          selectedCategory.leaveCategory_Credits <= 0 ||
+          !selectedCategory.leaveCategory_CreditType.trim()
+        ">
+          {{ isLoading ? 'Saving...' : (isEditing ? 'Update' : 'Save') }}
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── CONFIRM TOGGLE MODAL ───────────────────────────────────── -->
+  <div class="modal-backdrop" *ngIf="showConfirmModal">
+    <div class="modal">
+      <div class="modal-header"><h4>Confirm Action</h4></div>
+      <div class="modal-body">
+        Are you sure you want to
+        <strong>{{ pendingStatus === 'Active' ? 'activate' : 'deactivate' }}</strong>
+        this leave type?
+      </div>
+      <div class="modal-footer">
+        <button class="btn" (click)="cancelToggle()" [disabled]="isLoading">Cancel</button>
+        <button class="btn btn-primary" (click)="toggleStatus()" [disabled]="isLoading">
+          {{ isLoading ? 'Updating...' : 'Yes, confirm' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── AUTO-ASSIGN PREVIEW MODAL (NEW) ───────────────────────── -->
+  <div class="modal-backdrop" *ngIf="showAutoAssignModal">
+    <div class="modal modal-wide">
+
+      <div class="modal-header">
+        <h4>Preview Leave Credits by Joining Date</h4>
+      </div>
+
+      <div class="modal-body">
+        <p class="modal-desc">
+          Enter an employee's joining date to see what VL and SL credits will be auto-assigned
+          based on probation and anniversary status.
+        </p>
+
+        <div class="form-group" style="margin-bottom:12px;">
+          <label class="form-label">Joining Date</label>
+          <input type="date" class="form-control" [(ngModel)]="autoAssignJoiningDate"
+            style="max-width:220px;" />
+        </div>
+
+        <div *ngIf="autoAssignError" class="alert alert-danger" style="margin-bottom:10px;">
+          {{ autoAssignError }}
+        </div>
+
+        <!-- Status pill -->
+        <div *ngIf="probationInfo" class="status-pill-row">
+          <span class="status-pill" [class.pill-probation]="probationInfo.isOnProbation"
+            [class.pill-active]="!probationInfo.isOnProbation">
+            {{ probationInfo.isOnProbation ? '🔒 On Probation' : '✅ Probation Complete' }}
+          </span>
+          <span class="status-detail">
+            {{ probationInfo.monthsWorked }} month(s) worked ·
+            {{ probationInfo.yearsWorked }} year(s) completed
+          </span>
+        </div>
+
+        <!-- Results table -->
+        <div *ngIf="autoAssignResults.length > 0" class="auto-assign-table-wrap">
+          <table class="auto-assign-table">
+            <thead>
+              <tr>
+                <th>Leave Type</th>
+                <th>Code</th>
+                <th>Auto Credits</th>
+                <th>Note</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of autoAssignResults">
+                <td>{{ item.leaveCategory_Name }}</td>
+                <td><span class="badge">{{ item.leaveCategory_Code }}</span></td>
+                <td>
+                  <span *ngIf="!isSpecialLeave(item.leaveCategory_Code)" class="credit-value">
+                    {{ item.auto_Credits }} days
+                  </span>
+                  <span *ngIf="isSpecialLeave(item.leaveCategory_Code)" class="credit-admin">
+                    Admin assigns
+                  </span>
+                </td>
+                <td class="note-col">
+                  <span *ngIf="item.leaveCategory_Code === 'VL' && probationInfo?.isOnProbation"
+                    class="note-text probation-note">No credits — still on probation</span>
+                  <span *ngIf="item.leaveCategory_Code === 'SL' && probationInfo?.isOnProbation"
+                    class="note-text probation-note">No credits — still on probation</span>
+                  <span *ngIf="item.leaveCategory_Code === 'VL' && !probationInfo?.isOnProbation"
+                    class="note-text">
+                    Base 5 + {{ probationInfo?.yearsWorked }} yr(s) = {{ item.auto_Credits }} (max 10)
+                  </span>
+                  <span *ngIf="item.leaveCategory_Code === 'SL' && !probationInfo?.isOnProbation"
+                    class="note-text">Always 5 days after probation</span>
+                  <span *ngIf="isSpecialLeave(item.leaveCategory_Code)"
+                    class="note-text">Only assigned by admins</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Loading -->
+        <div *ngIf="isLoadingAutoAssign" style="text-align:center; padding:20px; color:gray;">
+          Computing credits...
+        </div>
+
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn" (click)="closeAutoAssignModal()">Close</button>
+        <button class="btn btn-primary" (click)="previewAutoAssign()"
+          [disabled]="isLoadingAutoAssign || !autoAssignJoiningDate">
+          {{ isLoadingAutoAssign ? 'Loading...' : 'Preview' }}
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+</div>

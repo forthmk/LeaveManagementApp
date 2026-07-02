@@ -1,0 +1,221 @@
+<!-- ================= TOAST ================= -->
+<div class="toast" [ngClass]="toastType === 'success' ? 'toast-success' : 'toast-error'" *ngIf="toastVisible">
+  <span class="toast-icon">{{ toastType === 'success' ? '✓' : '✕' }}</span>
+  {{ toastMessage }}
+</div>
+
+<!-- ================= CANCEL MODAL ================= -->
+<div class="modal-overlay" *ngIf="showCancelModal" (click)="closeCancelModal()">
+  <div class="modal-box" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-title">Cancel Leave Request</span>
+    </div>
+    <div class="modal-body">
+      <p>Are you sure you want to cancel this leave request?</p>
+      <p style="font-size:12px; color:var(--text-muted); margin-top:6px;">
+        Ref: <strong style="font-family:monospace;">{{ cancelTargetRefNo }}</strong>
+      </p>
+      <div class="form-group" style="margin-top: 14px;">
+        <label class="form-label">Reason for Cancellation <span style="color:red;">*</span></label>
+        <textarea class="form-control" rows="3" [(ngModel)]="cancelReason"
+          placeholder="Enter reason for cancellation..." [disabled]="cancellingId !== null">
+        </textarea>
+      </div>
+      <div *ngIf="errorMsg" class="alert alert-danger" style="margin-top: 10px;">{{ errorMsg }}</div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" (click)="closeCancelModal()" [disabled]="cancellingId !== null">No, Keep It</button>
+      <button class="btn btn-cancel-confirm" (click)="confirmCancel()" [disabled]="cancellingId !== null">
+        {{ cancellingId !== null ? 'Cancelling...' : 'Yes, Cancel' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= FILE LEAVE MODAL ================= -->
+<div class="modal-overlay" *ngIf="showFileLeaveModal" (click)="closeFileLeaveModal()">
+  <div class="modal-box modal-box--lg" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-title">File Leave Request</span>
+      <button class="modal-close" (click)="closeFileLeaveModal()" [disabled]="isSubmitting">✕</button>
+    </div>
+    <div class="modal-body">
+      <div *ngIf="errorMsg" class="alert alert-danger" style="margin-bottom: 14px;">{{ errorMsg }}</div>
+
+      <!-- Leave Type -->
+      <div class="form-group">
+        <label class="form-label">Leave Type</label>
+        <select class="form-control" [(ngModel)]="selectedCategoryId" (change)="onCategoryChange()">
+          <option [ngValue]="0" disabled>
+            {{ isLoadingCategories ? 'Loading...' : 'Select leave type...' }}
+          </option>
+
+          <!-- ✅ Available — selectable -->
+          <optgroup label="Available" *ngIf="availableCategories.length > 0">
+            <option *ngFor="let cat of availableCategories" [ngValue]="cat.leaveCategory_Id">
+              {{ cat.leaveCategory_Name }} ({{ cat.leaveCategory_Code }})
+            </option>
+          </optgroup>
+
+          <!-- ✅ No balance — visible but blocked -->
+          <optgroup label="Not Available" *ngIf="unavailableCategories.length > 0">
+            <option *ngFor="let cat of unavailableCategories" [ngValue]="cat.leaveCategory_Id" disabled>
+              {{ cat.leaveCategory_Name }} ({{ cat.leaveCategory_Code }}) — No Balance
+            </option>
+          </optgroup>
+
+        </select>
+      </div>
+
+      <!-- No balance warning -->
+      <div *ngIf="selectedCategoryId && !selectedCategoryBalance" class="alert alert-danger"
+        style="margin-bottom: 14px;">
+        ⚠ You have no assigned balance for this leave type. Please contact your admin or approver.
+      </div>
+
+      <!-- DAY LEAVE -->
+      <ng-container *ngIf="!selectedCategory?.leaveCategory_RequiresTime">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Date From</label>
+            <input type="date" class="form-control" [(ngModel)]="dateFrom" [min]="today" (change)="calcDays()" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Date To</label>
+            <input type="date" class="form-control" [(ngModel)]="dateTo" [min]="minDateTo" (change)="calcDays()" />
+          </div>
+        </div>
+        <div *ngIf="totalDays > 0" class="alert alert-success">
+          Total Days: <strong>{{ totalDays }}</strong>
+          <small style="display:block; margin-top:2px;">(Weekends excluded)</small>
+        </div>
+      </ng-container>
+
+      <!-- TIME LEAVE -->
+      <ng-container *ngIf="selectedCategory?.leaveCategory_RequiresTime">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Time In</label>
+            <input type="time" class="form-control" [(ngModel)]="timeIn" min="08:00" max="19:00"
+              (change)="calcHours()" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Time Out</label>
+            <input type="time" class="form-control" [(ngModel)]="timeOut" min="08:00" max="19:00"
+              (change)="calcHours()" />
+          </div>
+        </div>
+        <div *ngIf="totalHours > 0" class="alert alert-success">
+          Total Hours: <strong>{{ totalHours }}</strong>
+        </div>
+
+        <!-- Optional date range -->
+        <div style="font-size:12px; font-weight:600; color:var(--text-muted); margin:10px 0 6px;
+                    text-transform:uppercase; letter-spacing:0.4px;">
+          Date Range
+          <span style="font-weight:400; text-transform:none; letter-spacing:0;">
+            (Optional — leave blank for single day)
+          </span>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Date From</label>
+            <input type="date" class="form-control" [(ngModel)]="dateFrom" [min]="today" [max]="today" readonly />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Date To</label>
+            <input type="date" class="form-control" [(ngModel)]="dateTo" [min]="minDateTo" (change)="calcDays()" />
+          </div>
+        </div>
+        <div *ngIf="totalDays > 0" class="alert alert-success">
+          Total Days: <strong>{{ totalDays }}</strong>
+          <small style="display:block; margin-top:2px;">(Weekends excluded)</small>
+        </div>
+      </ng-container>
+
+      <!-- Reason -->
+      <div class="form-group">
+        <label class="form-label">Reason</label>
+        <textarea class="form-control" rows="3" [(ngModel)]="reason" placeholder="Enter reason..."></textarea>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn" (click)="closeFileLeaveModal()" [disabled]="isSubmitting">Cancel</button>
+      <button class="btn btn-primary" (click)="submitLeave()"
+        [disabled]="isSubmitting || !selectedCategoryId || !reason.trim() || !selectedCategoryBalance">
+        {{ isSubmitting ? 'Submitting...' : 'Submit Request' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= MAIN VIEW ================= -->
+<div class="view" id="view-my-requests">
+
+  <div class="view-header">
+    <button class="btn btn-primary" (click)="openFileLeaveModal()">
+      + File Leave Request
+    </button>
+  </div>
+
+  <div class="tabs">
+    <div class="tab" [class.active]="activeTab==='All'" (click)="setTab('All')">All</div>
+    <div class="tab" [class.active]="activeTab==='Pending'" (click)="setTab('Pending')">Pending</div>
+    <div class="tab" [class.active]="activeTab==='Approved'" (click)="setTab('Approved')">Approved</div>
+    <div class="tab" [class.active]="activeTab==='Rejected'" (click)="setTab('Rejected')">Rejected</div>
+    <div class="tab" [class.active]="activeTab==='Cancelled'" (click)="setTab('Cancelled')">Cancelled</div>
+  </div>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Ref #</th>
+            <th>Type</th>
+            <th>Date From</th>
+            <th>Date To</th>
+            <th>Days</th>
+            <th>Reason</th>
+            <th>Status</th>
+            <th>Filed On</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngIf="isLoading">
+            <td colspan="9" style="text-align:center; padding:20px; color:var(--text-muted);">Loading...</td>
+          </tr>
+          <tr *ngFor="let req of filteredRequests">
+            <td style="font-family:monospace; font-size:11px; color:var(--text-muted);">{{ req.leaveRequest_RefNo }}
+            </td>
+            <td><span class="badge">{{ req.leaveCategory_Name ?? req.leaveCategory_Id }}</span></td>
+            <td>{{ formatDate(req.leaveRequest_DateFrom) }}</td>
+            <td>{{ formatDate(req.leaveRequest_DateTo) }}</td>
+            <td>{{ req.leaveRequest_TotalDays }}</td>
+            <td style="max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{
+              req.leaveRequest_Reason }}</td>
+            <td>
+              <span class="badge" [ngClass]="getStatusClass(req.leaveRequest_Status)">{{ req.leaveRequest_Status
+                }}</span>
+            </td>
+            <td>{{ formatDate(req.leaveRequest_FiledOn) }}</td>
+            <td>
+              <button *ngIf="req.leaveRequest_Status === 'Pending'" class="btn btn-sm btn-cancel"
+                [disabled]="cancellingId === req.leaveRequest_Id"
+                (click)="openCancelModal(req.leaveRequest_Id, req.leaveRequest_RefNo)">
+                Cancel
+              </button>
+              <span *ngIf="req.leaveRequest_Status !== 'Pending'" style="color: var(--text-muted);">—</span>
+            </td>
+          </tr>
+          <tr *ngIf="!isLoading && filteredRequests.length === 0">
+            <td colspan="9" style="text-align:center; padding:20px; color:var(--text-muted);">No leave requests found.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

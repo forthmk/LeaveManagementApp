@@ -1,0 +1,176 @@
+<!-- ── TOAST ── -->
+<div class="toast" [ngClass]="toastType === 'success' ? 'toast-success' : 'toast-error'" *ngIf="toastVisible">
+  <span class="toast-icon">{{ toastType === 'success' ? '✓' : '✕' }}</span>
+  {{ toastMessage }}
+</div>
+
+<!-- ── REJECT MODAL ── -->
+<div class="modal-backdrop" *ngIf="showRejectModal" (click)="closeRejectModal()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-title">Reject Leave Request</span>
+      <button class="modal-close" (click)="closeRejectModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <label class="form-label">Reason for rejection <span style="color:var(--danger)">*</span></label>
+      <textarea class="form-input" rows="4" placeholder="Enter rejection reason..." [(ngModel)]="rejectReason">
+      </textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" (click)="closeRejectModal()">Cancel</button>
+      <button class="btn btn-danger" (click)="confirmReject()">Confirm Reject</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── PAGE ── -->
+<div class="view" id="view-all-requests">
+  <div class="card">
+
+    <!-- Header -->
+    <div class="card-header">
+      <div class="card-title">
+        Approval Requests {{ activeTab }}
+        <span class="role-badge">{{ employeeRole }}</span>
+      </div>
+
+      <!-- Search Bar -->
+      <div class="search-wrap">
+        <input
+          class="search-input"
+          type="text"
+          placeholder="Search by name or department..."
+          [ngModel]="searchTerm"
+          (ngModelChange)="onSearchPage($event)"
+        />
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button
+        *ngFor="let tab of tabs"
+        class="tab-btn"
+        [class.active]="activeTab === tab"
+        (click)="setTab(tab)"
+      >
+        {{ tab }}
+        <span class="tab-count" *ngIf="getTabCount(tab) > 0">{{ getTabCount(tab) }}</span>
+      </button>
+    </div>
+
+    <!-- Table -->
+    <div class="table-wrap">
+      <div *ngIf="isLoading" class="table-empty">Loading...</div>
+
+      <table *ngIf="!isLoading">
+        <thead>
+          <tr>
+            <th>REF #</th>
+            <th>EMPLOYEE</th>
+            <th *ngIf="canApprove">TEAM</th>
+            <th>TYPE</th>
+            <th>FROM</th>
+            <th>TO</th>
+            <th>DAYS</th>
+            <th>STATUS</th>
+            <th>Reject Reason</th>
+            <th>FILED ON</th>
+            <th *ngIf="canApprove">ACTIONS</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- Empty state: check filteredItems (after search), not just filteredRequests -->
+          <tr *ngIf="filteredItems.length === 0">
+            <td
+              [attr.colspan]="canApprove ? 11 : 9"
+              style="text-align:center; padding:24px; color:var(--text-muted);"
+            >
+              No requests found.
+            </td>
+          </tr>
+
+          <!-- Rows: use paginatedItems so only 7 show per page -->
+          <tr *ngFor="let req of paginatedItems">
+            <td><span class="ref-no">{{ req.leaveRequest_RefNo }}</span></td>
+            <td>{{ req.employee_FullName ?? ('Emp #' + req.employee_Id) }}</td>
+            <td *ngIf="canApprove">
+              <span class="badge badge-dept">{{ req.employee_Department ?? '—' }}</span>
+            </td>
+            <td><span class="badge badge-type">{{ req.leaveCategory_Code ?? '—' }}</span></td>
+            <td>{{ formatDate(req.leaveRequest_DateFrom) }}</td>
+            <td>{{ formatDate(req.leaveRequest_DateTo) }}</td>
+            <td>{{ req.leaveRequest_TotalDays }}</td>
+            <td>
+              <span class="badge" [ngClass]="getStatusClass(req.leaveRequest_Status)">
+                {{ req.leaveRequest_Status }}
+              </span>
+            </td>
+            <td>
+              <span *ngIf="req.leaveRequest_Status === 'Rejected'; else noCancelReason">
+                {{ req.leaveRequest_CancelReason ?? '—' }}
+              </span>
+              <ng-template #noCancelReason>—</ng-template>
+            </td>
+            <td>{{ formatDate(req.leaveRequest_FiledOn) }}</td>
+
+            <td *ngIf="canApprove">
+              <ng-container *ngIf="req.leaveRequest_Status === 'Pending'; else noAction">
+                <div class="action-btns">
+                  <button class="btn btn-approve" (click)="onApprove(req.leaveRequest_Id!)">
+                    Approve
+                  </button>
+                  <button class="btn btn-reject" (click)="openRejectModal(req.leaveRequest_Id!)">
+                    Reject
+                  </button>
+                </div>
+              </ng-container>
+              <ng-template #noAction>
+                <span style="color:var(--text-muted)">—</span>
+              </ng-template>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ── PAGINATION ── -->
+    <div class="pagination-wrap" *ngIf="!isLoading && totalPages > 1">
+      <!-- Prev -->
+      <button
+        class="page-btn"
+        [disabled]="currentPage === 1"
+        (click)="goToPage(currentPage - 1)"
+      >
+        ‹
+      </button>
+
+      <!-- Page numbers -->
+      <button
+        *ngFor="let page of pageNumbers"
+        class="page-btn"
+        [class.active]="page === currentPage"
+        (click)="goToPage(page)"
+      >
+        {{ page }}
+      </button>
+
+      <!-- Next -->
+      <button
+        class="page-btn"
+        [disabled]="currentPage === totalPages"
+        (click)="goToPage(currentPage + 1)"
+      >
+        ›
+      </button>
+
+      <!-- Info label -->
+      <span class="page-info">
+        Page {{ currentPage }} of {{ totalPages }}
+        &nbsp;·&nbsp;
+        {{ filteredItems.length }} result{{ filteredItems.length !== 1 ? 's' : '' }}
+      </span>
+    </div>
+
+  </div>
+</div>

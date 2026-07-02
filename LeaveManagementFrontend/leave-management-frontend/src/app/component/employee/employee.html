@@ -1,0 +1,431 @@
+<!-- ================= TOAST ================= -->
+<div class="toast" [ngClass]="toastType === 'success' ? 'toast-success' : 'toast-error'" *ngIf="toastVisible">
+  <span class="toast-icon">{{ toastType === 'success' ? '✓' : '✕' }}</span>
+  {{ toastMessage }}
+</div>
+
+<!-- ================= HEADER ================= -->
+<div class="card-header header-row" style="margin: 20px 20px 0;">
+  <div class="card-title">
+    {{ activeTab === 'employees' ? 'Employee Management' : 'Department Approvers' }}
+  </div>
+  <button class="btn btn-primary"
+    (click)="activeTab === 'employees' ? openAddModal() : openDeptModal()">
+    {{ activeTab === 'employees' ? '+ Add Employee' : '+ Add Approver' }}
+  </button>
+</div>
+
+<!-- ================= TABS ================= -->
+<div class="tabs" style="margin: 0 20px;">
+  <div class="tab" [class.active]="activeTab === 'employees'"     (click)="setTab('employees')">Employees</div>
+  <div class="tab" [class.active]="activeTab === 'deptApprovers'" (click)="setTab('deptApprovers')">Department Approvers</div>
+</div>
+
+<!-- ================= EMPLOYEES TAB ================= -->
+<div class="card" *ngIf="activeTab === 'employees'">
+
+  <!-- Search Bar -->
+  <div style="padding: 12px 16px;">
+    <input type="text" placeholder="Search by name or department…"
+           [ngModel]="searchTerm"
+           (ngModelChange)="onSearchPage($event)"
+           style="width: 100%; box-sizing: border-box;">
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th><th>Code</th><th>Full Name</th><th>Department</th>
+          <th>Joining Date</th><th>Role</th><th>Username</th><th>Status</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+
+        <!-- Loading State -->
+        <tr *ngIf="isLoading">
+          <td colspan="9" style="text-align:center; padding:20px; color:var(--text-muted);">
+            Loading...
+          </td>
+        </tr>
+
+        <!-- Employee Rows -->
+        <tr *ngFor="let emp of paginatedItems; let i = index">
+          <td>{{ (currentPage - 1) * itemsPerPage + i + 1 }}</td>
+          <td class="emp-code">{{ emp.employee_Code }}</td>
+          <td>{{ emp.employee_FullName }}</td>
+          <td>
+            <span class="badge" [ngClass]="deptColor(emp.employee_Department ?? '')">
+              {{ emp.employee_Department }}
+            </span>
+          </td>
+          <td>
+            <span *ngIf="emp.employee_JoiningDate" class="joining-date-cell">
+              {{ formatDate(emp.employee_JoiningDate!) }}
+              <span class="probation-badge" *ngIf="isOnProbation(emp.employee_JoiningDate!)">
+                Probation
+              </span>
+            </span>
+            <span *ngIf="!emp.employee_JoiningDate" style="color:var(--text-muted);">—</span>
+          </td>
+          <td>{{ emp.employee_Role }}</td>
+          <td>{{ emp.employee_UserName }}</td>
+          <td>
+            <span class="badge"
+              [ngClass]="emp.employee_Status === 'Active' ? 'badge-active' : 'badge-inactive'">
+              {{ emp.employee_Status }}
+            </span>
+          </td>
+          <td class="actions-cell">
+            <button class="btn btn-sm" (click)="openEditModal(emp)">Edit</button>
+            <button class="btn btn-sm"
+              [ngClass]="emp.employee_Status === 'Active' ? 'btn-danger' : 'btn-success'"
+              (click)="openStatusModal(emp)">
+              {{ emp.employee_Status === 'Active' ? 'Deactivate' : 'Activate' }}
+            </button>
+          </td>
+        </tr>
+
+        <!-- Empty State -->
+        <tr *ngIf="!isLoading && filteredItems.length === 0">
+          <td colspan="9" style="text-align:center; padding:20px; color:var(--text-muted);">
+            {{ searchTerm ? 'No employees match your search.' : 'No employees found.' }}
+          </td>
+        </tr>
+
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  <div class="pagination" *ngIf="totalPages > 1">
+    <button class="page-btn" (click)="goToPage(currentPage - 1)" [disabled]="currentPage === 1">
+      ‹ Prev
+    </button>
+    <button class="page-btn"
+      *ngFor="let page of pageNumbers"
+      (click)="goToPage(page)"
+      [class.active]="page === currentPage">
+      {{ page }}
+    </button>
+    <button class="page-btn" (click)="goToPage(currentPage + 1)" [disabled]="currentPage === totalPages">
+      Next ›
+    </button>
+  </div>
+
+</div>
+
+<!-- ================= DEPT APPROVERS TAB ================= -->
+<div class="card" *ngIf="activeTab === 'deptApprovers'">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th><th>Department</th><th>Approver</th>
+          <th>Role</th><th>Status</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngIf="isLoadingDept">
+          <td colspan="6" style="text-align:center; padding:20px; color:var(--text-muted);">Loading...</td>
+        </tr>
+        <tr *ngFor="let da of deptApprovers; let i = index">
+          <td>{{ i + 1 }}</td>
+          <td><span class="badge" [ngClass]="deptColor(da.department_Name)">{{ da.department_Name }}</span></td>
+          <td>{{ da.approver_FullName }}</td>
+          <td>{{ da.approver_Role }}</td>
+          <td>
+            <span class="badge" [ngClass]="da.deptApprover_Status === 'Active' ? 'badge-active' : 'badge-inactive'">
+              {{ da.deptApprover_Status }}
+            </span>
+          </td>
+          <td>
+            <button class="btn btn-sm btn-danger"
+              *ngIf="da.deptApprover_Status === 'Active'"
+              (click)="openDeactivateModal(da)">
+              Deactivate
+            </button>
+            <span *ngIf="da.deptApprover_Status !== 'Active'" style="color:var(--text-muted);">—</span>
+          </td>
+        </tr>
+        <tr *ngIf="!isLoadingDept && deptApprovers.length === 0">
+          <td colspan="6" style="text-align:center; padding:20px; color:var(--text-muted);">No department approvers found.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ================= ADD EMPLOYEE MODAL ================= -->
+<div class="modal-overlay" *ngIf="showAddModal">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h3>Add Employee</h3>
+      <button class="modal-close" (click)="closeAddModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="error-banner" *ngIf="addErrorMsg">{{ addErrorMsg }}</div>
+
+      <div class="form-group">
+        <label>Full Name</label>
+        <input [(ngModel)]="newEmployee.employee_FullName" name="employee_FullName"
+               placeholder="e.g. Dylan Lourora" (ngModelChange)="onFullNameInput()"
+               (keypress)="onFullNameKeyPress($event)"
+               [class.input-error]="addErrors['fullName']" />
+        <span class="field-error" *ngIf="addErrors['fullName']">{{ addErrors['fullName'] }}</span>
+      </div>
+
+      <div class="form-group" style="font-size:12px; color:var(--text-muted); background:#f9f9f7; padding:8px 12px; border-radius:6px; border:1px solid var(--border);">
+        Employee Code will be auto-generated (e.g. EMP-001)
+      </div>
+
+      <div class="form-group">
+        <label>Department</label>
+        <select [(ngModel)]="newEmployee.employee_Department" name="employee_Department"
+                [class.input-error]="addErrors['department']">
+          <option value="">Select Department</option>
+          <option *ngFor="let d of departmentsApprovers">{{ d }}</option>
+        </select>
+        <span class="field-error" *ngIf="addErrors['department']">{{ addErrors['department'] }}</span>
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <label>Date of Birth</label>
+          <input type="date" [(ngModel)]="newEmployee.employee_DateOfBirth" name="employee_DateOfBirth" />
+          <span class="field-hint">Optional — for anniversary tracking</span>
+        </div>
+        <div class="form-group">
+          <label>Joining Date <span class="required-star">*</span></label>
+          <input type="date" [(ngModel)]="newEmployee.employee_JoiningDate" name="employee_JoiningDate"
+                 [class.input-error]="addErrors['joiningDate']" />
+          <span class="field-error" *ngIf="addErrors['joiningDate']">{{ addErrors['joiningDate'] }}</span>
+          <span class="field-hint">Used for probation (6 months) and leave allocation</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Role</label>
+        <div class="checkbox-row">
+          <label class="checkbox-label">
+            <input type="checkbox" [(ngModel)]="newEmployee.isAdmin" name="isAdmin" /> Admin
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" [(ngModel)]="newEmployee.isApprover" name="isApprover" /> Approver
+          </label>
+          <span style="font-size:12px; color:var(--text-muted);">
+            (Role: {{ getRoleFromFlags(newEmployee.isAdmin ?? false, newEmployee.isApprover ?? false) }})
+          </span>
+        </div>
+        <span class="field-hint">Default: Employee (no roles selected)</span>
+      </div>
+
+      <div class="form-group">
+        <label>Username <span style="font-size:11px; color:var(--text-muted);">(auto-generated)</span></label>
+        <input [(ngModel)]="newEmployee.employee_UserName" name="employee_UserName"
+               placeholder="e.g. e.Vargas" (blur)="checkUsernameAdd()"
+               [class.input-error]="addErrors['userName']" />
+        <span class="field-error" *ngIf="addErrors['userName']">{{ addErrors['userName'] }}</span>
+        <span class="username-check" *ngIf="usernameCheckMsg && !addErrors['userName']"
+              [class.available]="usernameCheckMsg.startsWith('✓')"
+              [class.taken]="usernameCheckMsg.startsWith('⚠')">
+          {{ usernameCheckMsg }}
+        </span>
+      </div>
+
+      <div class="form-group">
+        <label>Password</label>
+        <input [(ngModel)]="newEmployee.employee_Password" name="employee_Password"
+               type="password" placeholder="Min. 6 characters"
+               [class.input-error]="addErrors['password']" />
+        <span class="field-error" *ngIf="addErrors['password']">{{ addErrors['password'] }}</span>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" (click)="closeAddModal()">Cancel</button>
+      <button class="btn btn-primary" (click)="submitAdd()" [disabled]="isLoading">
+        {{ isLoading ? 'Saving…' : 'Save' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= EDIT EMPLOYEE MODAL ================= -->
+<div class="modal-overlay" *ngIf="showEditModal">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h3>Edit Employee</h3>
+      <button class="modal-close" (click)="closeEditModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="error-banner" *ngIf="editErrorMsg">{{ editErrorMsg }}</div>
+
+      <div class="form-group">
+        <label>Full Name</label>
+        <input [(ngModel)]="editEmployee.employee_FullName" name="edit_FullName" placeholder="Full Name"
+               [class.input-error]="editErrors['fullName']" />
+        <span class="field-error" *ngIf="editErrors['fullName']">{{ editErrors['fullName'] }}</span>
+      </div>
+
+      <div class="form-group">
+        <label>Employee Code</label>
+        <input [(ngModel)]="editEmployee.employee_Code" name="edit_Code" readonly
+               style="background:#f5f5f5; cursor:not-allowed;" />
+      </div>
+
+      <div class="form-group">
+        <label>Department</label>
+        <select [(ngModel)]="editEmployee.employee_Department" name="edit_Department"
+                [class.input-error]="editErrors['department']">
+          <option value="">Select Department</option>
+          <option *ngFor="let d of departmentsApprovers">{{ d }}</option>
+        </select>
+        <span class="field-error" *ngIf="editErrors['department']">{{ editErrors['department'] }}</span>
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <label>Date of Birth</label>
+          <input type="date" [(ngModel)]="editEmployee.employee_DateOfBirth" name="edit_DateOfBirth" />
+          <span class="field-hint">Optional — for anniversary tracking</span>
+        </div>
+        <div class="form-group">
+          <label>Joining Date <span class="required-star">*</span></label>
+          <input type="date" [(ngModel)]="editEmployee.employee_JoiningDate" name="edit_JoiningDate"
+                 [class.input-error]="editErrors['joiningDate']" />
+          <span class="field-error" *ngIf="editErrors['joiningDate']">{{ editErrors['joiningDate'] }}</span>
+          <span class="field-hint">Used for probation (6 months) and leave allocation</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Role</label>
+        <div class="checkbox-row">
+          <label class="checkbox-label">
+            <input type="checkbox" [(ngModel)]="editEmployee.isAdmin" name="edit_isAdmin" /> Admin
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" [(ngModel)]="editEmployee.isApprover" name="edit_isApprover" /> Approver
+          </label>
+          <span style="font-size:12px; color:var(--text-muted);">
+            (Role: {{ getRoleFromFlags(editEmployee.isAdmin ?? false, editEmployee.isApprover ?? false) }})
+          </span>
+        </div>
+        <span class="field-hint">Default: Employee (no roles selected)</span>
+      </div>
+
+      <div class="form-group">
+        <label>Username</label>
+        <input [(ngModel)]="editEmployee.employee_UserName" name="edit_UserName"
+               placeholder="Username" (blur)="checkUsernameEdit()"
+               [class.input-error]="editErrors['userName']" />
+        <span class="field-error" *ngIf="editErrors['userName']">{{ editErrors['userName'] }}</span>
+        <span class="username-check" *ngIf="usernameCheckEdit && !editErrors['userName']"
+              [class.available]="usernameCheckEdit.startsWith('✓')"
+              [class.taken]="usernameCheckEdit.startsWith('⚠')">
+          {{ usernameCheckEdit }}
+        </span>
+      </div>
+
+      <div class="form-group">
+        <label>Password <span style="font-size:11px; color:var(--text-muted);">(leave blank to keep)</span></label>
+        <input [(ngModel)]="editEmployee.employee_Password" name="edit_Password"
+               type="password" placeholder="New password (optional)"
+               [class.input-error]="editErrors['password']" />
+        <span class="field-error" *ngIf="editErrors['password']">{{ editErrors['password'] }}</span>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" (click)="closeEditModal()">Cancel</button>
+      <button class="btn btn-primary" (click)="submitEdit()" [disabled]="isLoading">
+        {{ isLoading ? 'Saving…' : 'Save Changes' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= STATUS MODAL ================= -->
+<div class="modal-overlay" *ngIf="showStatusModal">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <h3>Change Status</h3>
+      <button class="modal-close" (click)="closeStatusModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <p>Are you sure you want to
+        <strong>{{ statusTarget?.employee_Status === 'Active' ? 'deactivate' : 'activate' }}</strong>
+        <strong>{{ statusTarget?.employee_FullName }}</strong>?
+      </p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" (click)="closeStatusModal()">Cancel</button>
+      <button class="btn btn-primary" (click)="confirmToggleStatus()" [disabled]="isLoading">
+        {{ isLoading ? 'Updating…' : 'Confirm' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ================= ADD DEPT APPROVER MODAL ================= -->
+<div class="modal-overlay" *ngIf="showDeptModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Add Department Approver</h3>
+      <button class="modal-close" (click)="closeDeptModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="error-banner" *ngIf="deptErrorMsg">{{ deptErrorMsg }}</div>
+      <div class="form-group">
+        <label>Department</label>
+        <select [(ngModel)]="newDeptApprover.department_Name" name="dept_department"
+                [class.input-error]="deptErrors['dept']"
+                (change)="onDeptApproverDeptChange()">
+          <option value="">Select Department</option>
+          <option *ngFor="let d of departmentsApprovers">{{ d }}</option>
+        </select>
+        <span class="field-error" *ngIf="deptErrors['dept']">{{ deptErrors['dept'] }}</span>
+      </div>
+      <div class="form-group">
+        <label>Approver</label>
+        <select [(ngModel)]="newDeptApprover.approver_EmployeeId" name="dept_approver"
+                [class.input-error]="deptErrors['approver']">
+          <option [ngValue]="0" disabled>
+            {{ filteredApproverEmployees.length === 0 ? 'No approvers found' : 'Select Approver' }}
+          </option>
+          <option *ngFor="let emp of filteredApproverEmployees" [ngValue]="emp.employee_Id">
+            {{ emp.employee_FullName }} ({{ emp.employee_Role }})
+          </option>
+        </select>
+        <span class="field-error" *ngIf="deptErrors['approver']">{{ deptErrors['approver'] }}</span>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" (click)="closeDeptModal()">Cancel</button>
+      <button class="btn btn-primary" (click)="submitDeptApprover()" [disabled]="isLoading">
+        {{ isLoading ? 'Saving…' : 'Save' }}
+      </button>
+    </div>
+  </div>
+</div>
+<!-- ================= DEACTIVATE DEPT APPROVER MODAL ================= -->
+<div class="modal-overlay" *ngIf="showDeactivateModal">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <h3>Deactivate Approver</h3>
+      <button class="modal-close" (click)="closeDeactivateModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <p>Are you sure you want to deactivate
+        <strong>{{ deactivateTarget?.approver_FullName }}</strong>
+        from <strong>{{ deactivateTarget?.department_Name }}</strong>?
+      </p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" (click)="closeDeactivateModal()">Cancel</button>
+      <button class="btn btn-danger" (click)="confirmDeactivate()" [disabled]="isLoading">
+        {{ isLoading ? 'Deactivating…' : 'Yes, Deactivate' }}
+      </button>
+    </div>
+  </div>
+</div>

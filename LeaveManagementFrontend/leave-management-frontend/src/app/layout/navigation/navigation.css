@@ -1,0 +1,17 @@
+.layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+.main-content {
+  margin-left: 220px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background-color: #f4f5f7;
+}
+
+.page-content {
+  padding: 24px;
+  flex: 1;
+}

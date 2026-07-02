@@ -1,0 +1,31 @@
+<!-- =================== TEAM CALENDAR =================== -->
+    <div class="view" id="view-calendar">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Team Leave Calendar</div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <select class="form-control" style="width:auto;padding:5px 10px;font-size:12px;">
+              <option>All Teams</option>
+              <option>PMO</option>
+              <option>Core Apps FEC/IC</option>
+              <option>WEB</option>
+              <option>MOBILE</option>
+              <option>QA</option>
+            </select>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="cal-legend">
+            <div class="cal-legend-item"><div class="cal-dot" style="background:#B5D4F4;"></div>VL</div>
+            <div class="cal-legend-item"><div class="cal-dot" style="background:#FAC775;"></div>SL</div>
+            <div class="cal-legend-item"><div class="cal-dot" style="background:#FBEAF0;border:1px solid #F4C0D1;"></div>EL</div>
+            <div class="cal-legend-item"><div class="cal-dot" style="background:#FCEBEB;"></div>ABS</div>
+            <div class="cal-legend-item"><div class="cal-dot" style="background:#C0DD97;"></div>Holiday</div>
+            <div class="cal-legend-item"><div class="cal-dot" style="background:#e0ddd5;"></div>Weekend</div>
+          </div>
+          <div style="overflow-x:auto;">
+            <div id="cal-container"></div>
+          </div>
+        </div>
+      </div>
+    </div><!-- /calendar -->

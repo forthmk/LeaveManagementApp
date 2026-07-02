@@ -1,0 +1,64 @@
+<div class="sidebar">
+  <div class="sidebar-brand">
+    <h2>PHDEV Leave</h2>
+    <p>Management System v1.0</p>
+  </div>
+
+  <!-- ── EMPLOYEE section — visible to ALL roles ── -->
+  <div class="sidebar-section">
+    <span class="section-label">EMPLOYEE</span>
+    <a routerLink="/dashboard" routerLinkActive="active" class="nav-item">
+      <span class="nav-icon">📅</span> Team Calendar
+    </a>
+    <a routerLink="/fileLeave" routerLinkActive="active" class="nav-item hidden">
+      <span class="nav-icon">✎</span> File Leave
+    </a>
+    <a routerLink="/leaveBalances" routerLinkActive="active" class="nav-item">
+      <span class="nav-icon">◇</span> Leave Balances
+    </a>
+
+    <a routerLink="/myRequests" routerLinkActive="active" class="nav-item">
+      <span class="nav-icon">☰</span> My Requests
+    </a>
+  </div>
+
+  <!-- ── MANAGEMENT section — Approver and Admin only ── -->
+  <div class="sidebar-section" *ngIf="canManage">
+    <span class="section-label">Admin</span>
+    <a routerLink="/pendingApprovals" routerLinkActive="active" class="nav-item hidden">
+      <span class="nav-icon">⏳</span> Pending Approvals
+      <span class="badge"></span>
+    </a>
+    <a routerLink="/allRequests" routerLinkActive="active" class="nav-item">
+      <span class="nav-icon">⊞</span> All Requests
+    </a>
+
+    <a routerLink="/reports" routerLinkActive="active" class="nav-item">
+       <span class="nav-icon">📊</span> Reports
+    </a>
+  </div>
+
+  <!-- ── ADMIN section — Admin only ── -->
+  <div class="sidebar-section" *ngIf="isAdmin">
+    <span class="section-label">Management</span>
+    <a routerLink="/employee" routerLinkActive="active" class="nav-item">
+       <span class="nav-icon">👥</span> Employees
+    </a>
+    <a routerLink="/leaveTypes" routerLinkActive="active" class="nav-item">
+      <span class="nav-icon">⚙</span> Leave Types
+    </a>
+  
+      <a routerLink="/holidays" routerLinkActive="active" class="nav-item">
+       <span class="nav-icon">🎉</span> Holidays
+    </a>
+  </div>
+
+  <!-- ── User info ── -->
+  <div class="sidebar-user">
+    <div class="user-avatar">{{getInitials(session?.employee_UserName)}}</div>
+    <div class="user-info">
+      <p class="user-name">{{ session?.employee_UserName ?? 'Unknown' }}</p>
+      <p class="user-role">{{ session?.employee_Role ?? '' }}</p>
+    </div>
+  </div>
+</div>

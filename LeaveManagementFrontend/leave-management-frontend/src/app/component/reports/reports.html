@@ -1,0 +1,134 @@
+<!-- ── STAT CARDS ── -->
+<div class="stat-grid">
+  <div class="stat-card primary">
+    <div class="stat-label">Total Requests {{ selectedYear }}</div>
+    <div class="stat-value">{{ summary.totalRequests }}</div>
+    <div class="stat-sub">across all employees</div>
+  </div>
+  <div class="stat-card success">
+    <div class="stat-label">Approved</div>
+    <div class="stat-value">{{ summary.totalApproved }}</div>
+    <div class="stat-sub">{{ getApprovalRate() }} approval rate</div>
+  </div>
+  <div class="stat-card danger">
+    <div class="stat-label">Rejected</div>
+    <div class="stat-value">{{ summary.totalRejected }}</div>
+    <div class="stat-sub">{{ getRejectionRate() }} rejection rate</div>
+  </div>
+  <div class="stat-card warning">
+    <div class="stat-label">Pending</div>
+    <div class="stat-value">{{ summary.totalPending }}</div>
+    <div class="stat-sub">awaiting review</div>
+  </div>
+</div>
+
+<!-- ── CHARTS ── -->
+<div class="two-col">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Leave by Type {{ selectedYear }}</div>
+    </div>
+    <div class="card-body">
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div *ngFor="let t of byType" style="display:flex;align-items:center;gap:12px;">
+          <div style="width:80px;font-size:12px;text-align:right;color:var(--text-muted);">
+            {{ t.leaveCategory_Name }}
+          </div>
+          <div style="flex:1;background:var(--bg);border-radius:4px;height:18px;overflow:hidden;">
+            <div [style.width]="getBarWidth(t.totalCount)"
+                 style="background:var(--primary);height:100%;border-radius:4px;
+                        display:flex;align-items:center;padding-left:8px;
+                        font-size:10px;color:white;font-weight:600;">
+              {{ t.totalCount }}
+            </div>
+          </div>
+        </div>
+        <div *ngIf="byType.length === 0"
+             style="text-align:center;color:var(--text-muted);font-size:13px;padding:1rem;">
+          No data.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Leave by Team  {{ selectedYear }}</div>
+    </div>
+    <div class="card-body">
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <div *ngFor="let d of byDepartment"
+             style="display:flex;justify-content:space-between;align-items:center;font-size:12px;">
+          <span class="badge" [class]="deptBadgeClass(d.employee_Department)">
+            {{ d.employee_Department }}
+          </span>
+          <div style="flex:1;margin:0 10px;background:var(--bg);border-radius:3px;height:10px;overflow:hidden;">
+            <div [style.width]="getDeptBarWidth(d.totalCount)"
+                 style="background:var(--primary);height:100%;border-radius:3px;"></div>
+          </div>
+          <span style="font-weight:600;color:var(--text-muted);">{{ d.totalCount }}</span>
+        </div>
+        <div *ngIf="byDepartment.length === 0"
+             style="text-align:center;color:var(--text-muted);font-size:13px;padding:1rem;">
+          No data.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── DETAIL TABLE ── -->
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">Detailed Leave Report — {{ selectedYear }}</div>
+    <div style="display:flex;gap:8px;">
+      <select class="form-control"
+              style="width:auto;padding:5px 10px;font-size:12px;"
+              [(ngModel)]="selectedDepartment"
+              (ngModelChange)="onFilterChange()">
+        <option value="">All Teams</option>
+        <option *ngFor="let d of departments">{{ d }}</option>
+      </select>
+      <button class="btn btn-sm" (click)="exportCsv()">⬇ Export CSV</button>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <div *ngIf="isLoading"
+         style="padding:2rem;text-align:center;color:var(--text-muted);font-size:13px;">
+      Loading...
+    </div>
+    <table *ngIf="!isLoading">
+      <thead>
+        <tr>
+          <th>Employee</th><th>Team</th>
+          <th>VL Credits</th><th>VL Used</th><th>VL Left</th>
+          <th>SL Credits</th><th>SL Used</th><th>SL Left</th>
+          <th>Total Days Used</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let r of detail">
+          <td>{{ r.employee_FullName }}</td>
+          <td>
+            <span class="badge" [class]="deptBadgeClass(r.employee_Department)">
+              {{ r.employee_Department }}
+            </span>
+          </td>
+          <td>{{ r.vl_Credits }}</td>
+          <td>{{ r.vl_Used }}</td>
+          <td>{{ r.vl_Left }}</td>
+          <td>{{ r.sl_Credits }}</td>
+          <td>{{ r.sl_Used }}</td>
+          <td>{{ r.sl_Left }}</td>
+          <td style="font-weight:700;">{{ r.total_DaysUsed }}</td>
+        </tr>
+        <tr *ngIf="detail.length === 0">
+          <td colspan="9"
+              style="text-align:center;color:var(--text-muted);padding:1.5rem;">
+            No data found.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

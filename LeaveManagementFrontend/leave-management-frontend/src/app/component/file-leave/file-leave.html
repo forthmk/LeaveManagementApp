@@ -1,0 +1,124 @@
+<!-- ================= TOAST ================= -->
+<div class="toast"
+  *ngIf="successMessage || errorMessage"
+  [ngClass]="successMessage ? 'toast-success' : 'toast-error'">
+
+  <span class="toast-icon">
+    {{ successMessage ? '✓' : '✕' }}
+  </span>
+
+  {{ successMessage || errorMessage }}
+</div>
+
+<div class="view" id="view-file-leave">
+  <div class="card" style="max-width: 640px;">
+
+    <!-- HEADER -->
+    <div class="card-header">
+      <div class="card-title">File Leave Request</div>
+    </div>
+
+    <div class="card-body">
+
+      <!-- ERROR -->
+      <div *ngIf="errorMessage" class="alert alert-danger">
+        {{ errorMessage }}
+      </div>
+
+      <!-- LEAVE TYPE -->
+      <div class="form-group">
+        <label class="form-label">Leave Type</label>
+
+        <select class="form-control"
+          [(ngModel)]="selectedCategoryId"
+          (change)="onCategoryChange()">
+
+          <option [ngValue]="null" disabled>
+            {{ isLoadingCategories ? 'Loading...' : 'Select leave type...' }}
+          </option>
+
+          <option *ngFor="let cat of categories" [ngValue]="cat.leaveCategory_Id">
+            {{ cat.leaveCategory_Name }} ({{ cat.leaveCategory_Code }})
+          </option>
+
+        </select>
+      </div>
+
+      <!-- DAY LEAVE -->
+      <ng-container *ngIf="!selectedCategory?.leaveCategory_RequiresTime">
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Date From</label>
+            <input type="date" class="form-control"
+              [(ngModel)]="dateFrom"
+              (change)="calcDays()" />
+          </div>
+
+          <div class="form-group">
+            <label>Date To</label>
+            <input type="date" class="form-control"
+              [(ngModel)]="dateTo"
+              (change)="calcDays()" />
+          </div>
+        </div>
+
+        <div *ngIf="totalDays > 0" class="alert alert-success">
+          Total Days: <strong>{{ totalDays }}</strong>
+        </div>
+
+      </ng-container>
+
+      <!-- TIME LEAVE -->
+      <ng-container *ngIf="selectedCategory?.leaveCategory_RequiresTime">
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Time In</label>
+            <input type="time" class="form-control"
+              [(ngModel)]="timeIn"
+              (change)="calcHours()" />
+          </div>
+
+          <div class="form-group">
+            <label>Time Out</label>
+            <input type="time" class="form-control"
+              [(ngModel)]="timeOut"
+              (change)="calcHours()" />
+          </div>
+        </div>
+
+        <div *ngIf="totalHours > 0" class="alert alert-success">
+          Total Hours: <strong>{{ totalHours }}</strong>
+        </div>
+
+      </ng-container>
+
+      <!-- REASON -->
+      <div class="form-group">
+        <label>Reason</label>
+
+        <textarea class="form-control"
+          rows="3"
+          [(ngModel)]="reason"
+          placeholder="Enter reason..."></textarea>
+      </div>
+
+      <!-- BUTTONS -->
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+
+        <button class="btn" (click)="resetForm()">Cancel</button>
+
+        <button class="btn btn-primary"
+          (click)="submitLeave()"
+          [disabled]="isLoading">
+
+          {{ isLoading ? 'Submitting...' : 'Submit Request' }}
+
+        </button>
+
+      </div>
+
+    </div>
+  </div>
+</div>

@@ -1,0 +1,165 @@
+<!-- ================= TOAST ================= -->
+<div class="toast" [ngClass]="toastType === 'success' ? 'toast-success' : 'toast-error'" *ngIf="toastVisible">
+  <span class="toast-icon">{{ toastType === 'success' ? '✓' : '✕' }}</span>
+  {{ toastMessage }}
+</div>
+
+<!-- ================= REJECT MODAL ================= -->
+<div class="modal-overlay" *ngIf="showRejectModal" (click)="closeRejectModal()">
+  <div class="modal-box" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-title">Reject Leave Request</span>
+      <button class="modal-close" (click)="closeRejectModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">
+        Please provide a reason for rejecting this leave request.
+      </p>
+      <div class="form-group">
+        <label class="form-label">Reason <span style="color:red;">*</span></label>
+        <textarea class="form-control" rows="3" [(ngModel)]="rejectReason"
+          placeholder="Enter rejection reason..."
+          [disabled]="rejectingId !== null">
+        </textarea>
+      </div>
+      <div *ngIf="errorMsg" class="alert alert-danger" style="margin-top:8px;">{{ errorMsg }}</div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" (click)="closeRejectModal()" [disabled]="rejectingId !== null">Cancel</button>
+      <button class="btn btn-danger" (click)="confirmReject()" [disabled]="rejectingId !== null">
+        {{ rejectingId !== null ? 'Rejecting...' : 'Yes, Reject' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= DETAILS MODAL ================= -->
+<div class="modal-overlay" *ngIf="showDetailsModal" (click)="closeDetails()">
+  <div class="modal-box" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-title">Leave Request Details</span>
+      <button class="modal-close" (click)="closeDetails()">✕</button>
+    </div>
+    <div class="modal-body" *ngIf="detailsTarget">
+      <div class="detail-row">
+        <span class="detail-label">Ref #</span>
+        <span style="font-family:monospace;">{{ detailsTarget.leaveRequest_RefNo }}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Employee</span>
+        <span>{{ getEmployeeName(detailsTarget) }}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Department</span>
+        <span>{{ getEmployeeDepartment(detailsTarget) }}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Leave Type</span>
+        <span>{{ getCategoryName(detailsTarget) }}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Date From</span>
+        <span>{{ formatDate(detailsTarget.leaveRequest_DateFrom) }}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Date To</span>
+        <span>{{ formatDate(detailsTarget.leaveRequest_DateTo) }}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Total Days</span>
+        <span>{{ detailsTarget.leaveRequest_TotalDays }}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Reason</span>
+        <span>{{ detailsTarget.leaveRequest_Reason }}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Filed On</span>
+        <span>{{ formatDate(detailsTarget.leaveRequest_FiledOn) }}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Status</span>
+        <span class="badge" [ngClass]="getStatusClass(detailsTarget.leaveRequest_Status)">
+          {{ detailsTarget.leaveRequest_Status }}
+        </span>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" (click)="closeDetails()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= MAIN VIEW ================= -->
+<div class="view" id="view-pending">
+  <div class="view-header">
+    <div class="view-title">
+      Pending Leave Requests
+      <span class="badge badge-pending" *ngIf="pendingCount > 0" style="margin-left:8px;">
+        {{ pendingCount }} item{{ pendingCount > 1 ? 's' : '' }}
+      </span>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab" [class.active]="activeTab==='All'"      (click)="setTab('All')">All</div>
+    <div class="tab" [class.active]="activeTab==='Pending'"  (click)="setTab('Pending')">Pending</div>
+    <div class="tab" [class.active]="activeTab==='Approved'" (click)="setTab('Approved')">Approved</div>
+    <div class="tab" [class.active]="activeTab==='Rejected'" (click)="setTab('Rejected')">Rejected</div>
+  </div>
+
+  <div *ngIf="isLoading" style="padding:40px; text-align:center; color:var(--text-muted);">
+    Loading...
+  </div>
+
+  <div *ngIf="!isLoading && filteredRequests.length === 0"
+    style="padding:40px; text-align:center; color:var(--text-muted); font-size:14px;">
+    No leave requests found.
+  </div>
+
+  <div class="requests-wrap" *ngIf="!isLoading && filteredRequests.length > 0">
+    <div class="request-card" *ngFor="let req of filteredRequests">
+
+      <!-- Avatar uses helper method to avoid "as any" cast in template -->
+      <div class="req-avatar" [style]="getAvatarColor(getEmployeeName(req))">
+        {{ getInitials(getEmployeeName(req)) }}
+      </div>
+
+      <div class="req-info">
+        <div class="req-name">
+          {{ getEmployeeName(req) }}
+          <span style="font-weight:400; color:var(--text-muted); font-size:12px;">
+            · {{ getEmployeeDepartment(req) }}
+          </span>
+        </div>
+
+        <div class="req-meta">
+          <span class="badge badge-type" style="margin-right:6px;">
+            {{ getCategoryName(req) }}
+          </span>
+          {{ formatDate(req.leaveRequest_DateFrom) }} – {{ formatDate(req.leaveRequest_DateTo) }}
+          &nbsp;·&nbsp; {{ req.leaveRequest_TotalDays > 1 ? 's' : '' }}
+        </div>
+
+        <div class="req-reason">"{{ req.leaveRequest_Reason }}"</div>
+
+        <div *ngIf="req.leaveRequest_Status !== 'Pending'" style="margin-top:8px;">
+          <span class="badge" [ngClass]="getStatusClass(req.leaveRequest_Status)">
+            {{ req.leaveRequest_Status }}
+          </span>
+        </div>
+
+        <div class="req-actions" *ngIf="req.leaveRequest_Status === 'Pending'">
+          <button class="btn btn-sm btn-approve" (click)="approve(req.leaveRequest_Id!)">✓ Approve</button>
+          <button class="btn btn-sm btn-reject" (click)="openRejectModal(req.leaveRequest_Id!)">✕ Reject</button>
+          <button class="btn btn-sm" (click)="openDetails(req)">View Details</button>
+        </div>
+
+        <div class="req-actions" *ngIf="req.leaveRequest_Status !== 'Pending'">
+          <button class="btn btn-sm" (click)="openDetails(req)">View Details</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>

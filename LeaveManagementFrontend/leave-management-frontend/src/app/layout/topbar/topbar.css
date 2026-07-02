@@ -1,0 +1,54 @@
+.topbar {
+  height: 60px;
+  background-color: #fff;
+  border-bottom: 1px solid #e0e0e0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.topbar-title h2 {
+  font-size: 20px;
+  font-weight: 600;
+  color: #1e2240;
+  margin: 0;
+}
+
+.topbar-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.btn-file-leave {
+  background-color: #4a52c8;
+  color: #fff;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.btn-file-leave:hover {
+  background-color: #3a42b8;
+}
+
+.btn-logout {
+  background-color: transparent;
+  color: #e05a5a;
+  border: 1px solid #e05a5a;
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.btn-logout:hover {
+  background-color: #e05a5a;
+  color: #fff;
+}
