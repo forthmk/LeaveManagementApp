@@ -1,0 +1,20 @@
+# .NET build output
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# Node / Angular
+node_modules/
+.angular/
+dist/
+
+# Environment / secrets
+.env
+.env.*
+
+# OS / misc
+*.lnk
+.DS_Store
+Thumbs.db
