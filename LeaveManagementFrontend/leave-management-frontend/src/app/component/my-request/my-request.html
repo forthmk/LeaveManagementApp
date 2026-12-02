@@ -154,7 +154,7 @@
 <div class="view" id="view-my-requests">
 
   <div class="view-header">
-    <button class="btn btn-primary" (click)="openFileLeaveModal()">
+    <button class="btn btn-primary" *ngIf="perms.can('myRequests', 'Add')" (click)="openFileLeaveModal()">
       + File Leave Request
     </button>
   </div>
@@ -202,7 +202,7 @@
             </td>
             <td>{{ formatDate(req.leaveRequest_FiledOn) }}</td>
             <td>
-              <button *ngIf="req.leaveRequest_Status === 'Pending'" class="btn btn-sm btn-cancel"
+              <button *ngIf="req.leaveRequest_Status === 'Pending' && perms.can('myRequests', 'Cancel')" class="btn btn-sm btn-cancel"
                 [disabled]="cancellingId === req.leaveRequest_Id"
                 (click)="openCancelModal(req.leaveRequest_Id, req.leaveRequest_RefNo)">
                 Cancel

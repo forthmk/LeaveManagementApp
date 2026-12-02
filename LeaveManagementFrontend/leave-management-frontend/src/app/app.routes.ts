@@ -11,6 +11,8 @@ import { Pending }        from './component/approval/approval';  // ← approval
 import { Reports }        from './component/reports/reports';
 
 import {HolidaysComponent} from './component/holidays/holidays'
+import { UsersComponent } from './component/users/users';
+import { permissionGuard } from './services/permission/permission.guard';
 
 import { Auth }        from './services/auth/auth';
 import { Navigation }  from './layout/navigation/navigation';
@@ -23,17 +25,18 @@ export const routes: Routes = [
     component: Navigation,
     canActivate: [Auth],
     children: [
-      { path: 'dashboard',        component: Dashboard },
-      { path: 'employee',         component: Employee },
-      { path: 'fileLeave',        component: FileLeave },
-      { path: 'leaveBalances',    component: Balances },
-      { path: 'leaveTypes',       component: LeaveType },
-      { path: 'allRequests',      component: AllRequests },
-      { path: 'myRequests',       component: MyRequest },
-      { path: 'pendingApprovals', component: Pending },
-      { path: 'reports',          component: Reports },
-
-      {path: 'holidays',          component: HolidaysComponent}
+      // Each page is only reachable with the matching permission (see Users page)
+      { path: 'dashboard',        component: Dashboard,         canActivate: [permissionGuard], data: { module: 'teamCalendar' } },
+      { path: 'employee',         component: Employee,          canActivate: [permissionGuard], data: { module: 'employees' } },
+      { path: 'fileLeave',        component: FileLeave,         canActivate: [permissionGuard], data: { module: 'myRequests', action: 'Add' } },
+      { path: 'leaveBalances',    component: Balances,          canActivate: [permissionGuard], data: { module: 'leaveBalances' } },
+      { path: 'leaveTypes',       component: LeaveType,         canActivate: [permissionGuard], data: { module: 'leaveTypes' } },
+      { path: 'allRequests',      component: AllRequests,       canActivate: [permissionGuard], data: { module: 'allRequests' } },
+      { path: 'myRequests',       component: MyRequest,         canActivate: [permissionGuard], data: { module: 'myRequests' } },
+      { path: 'pendingApprovals', component: Pending,           canActivate: [permissionGuard], data: { module: 'allRequests' } },
+      { path: 'reports',          component: Reports,           canActivate: [permissionGuard], data: { module: 'reports' } },
+      { path: 'holidays',         component: HolidaysComponent, canActivate: [permissionGuard], data: { module: 'holidays' } },
+      { path: 'users',            component: UsersComponent,    canActivate: [permissionGuard], data: { module: 'users' } },
     ]
   }
 ];

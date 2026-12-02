@@ -181,7 +181,7 @@
   </div>
 
   <!-- RIGHT: Pending Approvals — only for Approver/Admin -->
-  <div *ngIf="session?.role === 'Approver' || session?.role === 'Admin'">
+  <div *ngIf="perms.can('allRequests')">
     <div class="card">
       <div class="card-header">
         <div class="card-title">Pending Approvals</div>
@@ -218,10 +218,11 @@
             <div class="req-actions" (click)="$event.stopPropagation()">
               <ng-container *ngIf="canActOn(item); else ownRequestNotice">
                 <button class="btn btn-sm btn-primary" [disabled]="actionInProgress"
+                  *ngIf="perms.can('allRequests', 'Approve')"
                   (click)="quickApprove(item, $event)">
                   Approve
                 </button>
-                <button class="btn btn-sm" [disabled]="actionInProgress" (click)="quickReject(item, $event)">
+                <button class="btn btn-sm" [disabled]="actionInProgress" *ngIf="perms.can('allRequests', 'Reject')" (click)="quickReject(item, $event)">
                   Reject
                 </button>
               </ng-container>
@@ -317,11 +318,11 @@
           Close
         </button>
         <ng-container *ngIf="canActOn(selectedApproval!)">
-          <button class="btn" style="color:var(--danger);border-color:#fecaca;" (click)="isRejecting = true"
+          <button class="btn" style="color:var(--danger);border-color:#fecaca;" *ngIf="perms.can('allRequests', 'Reject')" (click)="isRejecting = true"
             [disabled]="actionInProgress">
             Reject
           </button>
-          <button class="btn btn-primary" [disabled]="actionInProgress" (click)="doApprove(selectedApproval!)">
+          <button class="btn btn-primary" [disabled]="actionInProgress" *ngIf="perms.can('allRequests', 'Approve')" (click)="doApprove(selectedApproval!)">
             {{ actionInProgress ? 'Processing...' : 'Approve' }}
           </button>
         </ng-container>

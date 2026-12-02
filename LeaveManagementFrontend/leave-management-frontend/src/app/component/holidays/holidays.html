@@ -6,10 +6,10 @@
       <button class="btn btn-outline btn-sm" (click)="downloadTemplate()" title="Download CSV Template">
         📥 Template
       </button>
-      <button class="btn btn-outline btn-sm" (click)="openImportModal()" title="Import holidays from CSV">
+      <button class="btn btn-outline btn-sm" *ngIf="perms.can('holidays', 'Add')" (click)="openImportModal()" title="Import holidays from CSV">
         📤 Import CSV
       </button>
-      <button class="btn btn-primary btn-sm" (click)="openAddModal()">+ Add Holiday</button>
+      <button class="btn btn-primary btn-sm" *ngIf="perms.can('holidays', 'Add')" (click)="openAddModal()">+ Add Holiday</button>
     </div>
   </div>
 
@@ -38,8 +38,8 @@
           <td>{{ h.holiday_Description }}</td>
           <td>
             <div class="hm-actions-cell">
-              <button class="btn btn-sm hm-btn-edit" (click)="openEditModal(h)">Edit</button>
-              <button class="btn btn-sm hm-btn-delete" (click)="openDeleteConfirm(h.holiday_Id!)">Delete</button>
+              <button class="btn btn-sm hm-btn-edit" *ngIf="perms.can('holidays', 'Edit')" (click)="openEditModal(h)">Edit</button>
+              <button class="btn btn-sm hm-btn-delete" *ngIf="perms.can('holidays', 'Delete')" (click)="openDeleteConfirm(h.holiday_Id!)">Delete</button>
             </div>
           </td>
         </tr>

@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
 using System.Text;
+using TestProject.Models;
 using TestProject.Repository;
+using TestProject.Security;
 
 namespace TestProject.Controller
 {
@@ -12,7 +14,7 @@ namespace TestProject.Controller
         public reportsController(IReportsRepository repo) { _repo = repo; }
 
         [HttpGet("summary")]
-        [SessionAuthorize("Admin", "Approver")]
+        [RequirePermission(PermissionModules.Reports, PermissionActions.View)]
         public async Task<IActionResult> GetSummary([FromQuery] int year = 0)
         {
             if (year == 0) year = DateTime.UtcNow.Year;
@@ -21,7 +23,7 @@ namespace TestProject.Controller
         }
 
         [HttpGet("by-type")]
-        [SessionAuthorize("Admin", "Approver")]
+        [RequirePermission(PermissionModules.Reports, PermissionActions.View)]
         public async Task<IActionResult> GetByType([FromQuery] int year = 0)
         {
             if (year == 0) year = DateTime.UtcNow.Year;
@@ -30,7 +32,7 @@ namespace TestProject.Controller
         }
 
         [HttpGet("by-department")]
-        [SessionAuthorize("Admin", "Approver")]
+        [RequirePermission(PermissionModules.Reports, PermissionActions.View)]
         public async Task<IActionResult> GetByDepartment([FromQuery] int year = 0)
         {
             if (year == 0) year = DateTime.UtcNow.Year;
@@ -39,7 +41,7 @@ namespace TestProject.Controller
         }
 
         [HttpGet("detail")]
-        [SessionAuthorize("Admin", "Approver")]
+        [RequirePermission(PermissionModules.Reports, PermissionActions.View)]
         public async Task<IActionResult> GetDetail([FromQuery] int year = 0, [FromQuery] string? department = null)
         {
             if (year == 0) year = DateTime.UtcNow.Year;
@@ -48,7 +50,7 @@ namespace TestProject.Controller
         }
 
         [HttpGet("export-csv")]
-        [SessionAuthorize("Admin", "Approver")]
+        [RequirePermission(PermissionModules.Reports, PermissionActions.Export)]
         public async Task<IActionResult> ExportCsv([FromQuery] int year = 0, [FromQuery] string? department = null)
         {
             if (year == 0) year = DateTime.UtcNow.Year;

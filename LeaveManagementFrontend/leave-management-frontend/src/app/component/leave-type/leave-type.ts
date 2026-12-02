@@ -1,4 +1,5 @@
-import { Component, OnInit, ViewEncapsulation, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ViewEncapsulation, ChangeDetectorRef, inject } from '@angular/core';
+import { PermissionService } from '../../services/permission/permission';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
@@ -16,6 +17,9 @@ import {
   encapsulation: ViewEncapsulation.None
 })
 export class LeaveType implements OnInit {
+  /** Permission checks for buttons (see Users page). */
+  readonly perms = inject(PermissionService);
+
 
   categories: LeaveCategoryModel[] = [];
   selectedCategory: LeaveCategoryModel = this.emptyCategory();

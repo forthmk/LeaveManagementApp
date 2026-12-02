@@ -6,6 +6,7 @@ namespace TestProject.Controller
 {
     [ApiController]
     [Route("api/approver")]
+    [TestProject.Security.RequireLogin]
     public class approverController: ControllerBase
     {
         [HttpGet("dashboard")]

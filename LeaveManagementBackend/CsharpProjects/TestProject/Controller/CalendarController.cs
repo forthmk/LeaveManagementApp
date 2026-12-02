@@ -1,17 +1,21 @@
 using Microsoft.AspNetCore.Mvc;
 using TestProject.Repository;
+using TestProject.Security;
 using TestProject.Models;
 namespace TestProject.Controller
 {
     [ApiController]
     [Route("api/calendar")]
+    [RequireLogin]
     public class CalendarController : ControllerBase
     {
         private readonly ICalendarRepository _repo;
         public CalendarController(ICalendarRepository repo) { _repo = repo; }
 
         //
+// Adds an approved leave to the calendar (done by whoever approves).
 [HttpPost("create")]
+[RequirePermission(PermissionModules.AllRequests, PermissionActions.Approve)]
 public async Task<IActionResult> Create([FromBody] CalendarModel request)
 {
     try

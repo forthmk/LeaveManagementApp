@@ -1,4 +1,5 @@
 import { Component, OnInit, OnDestroy, inject, NgZone, ChangeDetectorRef, ViewEncapsulation } from '@angular/core';
+import { PermissionService } from '../../services/permission/permission';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { BalancesService, LeaveBalanceModel } from '../../services/balances/balances';
@@ -15,6 +16,9 @@ import { EmployeeService, EmployeeModel } from '../../services/employee/employee
   encapsulation: ViewEncapsulation.None
 })
 export class Balances implements OnInit, OnDestroy {
+  /** Permission checks for buttons (see Users page). */
+  readonly perms = inject(PermissionService);
+
 
   myBalances: LeaveBalanceModel[]    = [];
   allBalances: LeaveBalanceModel[]   = [];
@@ -287,7 +291,7 @@ export class Balances implements OnInit, OnDestroy {
     });
 
     // Role filter
-    if (this.session?.role === 'Employee') {
+    if (!this.perms.can('leaveBalances', 'Add')) {
       grouped = grouped.filter(g => g.employeeId === this.employeeId);
     } else if (this.session?.role === 'Approver') {
       grouped = grouped.filter(g => g.department === this.session?.employee_Department);

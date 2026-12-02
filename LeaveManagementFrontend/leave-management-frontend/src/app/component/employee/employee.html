@@ -10,6 +10,7 @@
     {{ activeTab === 'employees' ? 'Employee Management' : 'Department Approvers' }}
   </div>
   <button class="btn btn-primary"
+    *ngIf="activeTab === 'employees' ? perms.can('employees', 'Add') : perms.can('employees', 'Edit')"
     (click)="activeTab === 'employees' ? openAddModal() : openDeptModal()">
     {{ activeTab === 'employees' ? '+ Add Employee' : '+ Add Approver' }}
   </button>
@@ -77,8 +78,9 @@
             </span>
           </td>
           <td class="actions-cell">
-            <button class="btn btn-sm" (click)="openEditModal(emp)">Edit</button>
+            <button class="btn btn-sm" *ngIf="perms.can('employees', 'Edit')" (click)="openEditModal(emp)">Edit</button>
             <button class="btn btn-sm"
+              *ngIf="perms.can('employees', 'Delete')"
               [ngClass]="emp.employee_Status === 'Active' ? 'btn-danger' : 'btn-success'"
               (click)="openStatusModal(emp)">
               {{ emp.employee_Status === 'Active' ? 'Deactivate' : 'Activate' }}
@@ -141,7 +143,7 @@
           </td>
           <td>
             <button class="btn btn-sm btn-danger"
-              *ngIf="da.deptApprover_Status === 'Active'"
+              *ngIf="da.deptApprover_Status === 'Active' && perms.can('employees', 'Edit')"
               (click)="openDeactivateModal(da)">
               Deactivate
             </button>

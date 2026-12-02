@@ -73,9 +73,9 @@
   <div class="card">
     <div class="card-header">
       <div class="card-title">
-        {{ session?.role === 'Employee' ? 'My Balance' : 'All Employees Leave Balances' }} {{ currentYear }}
+        {{ !perms.can('leaveBalances', 'Add') ? 'My Balance' : 'All Employees Leave Balances' }} {{ currentYear }}
       </div>
-      <button *ngIf="session?.role !== 'Employee'" class="btn btn-primary btn-sm" (click)="openAssignModal()">
+      <button *ngIf="perms.can('leaveBalances', 'Add')" class="btn btn-primary btn-sm" (click)="openAssignModal()">
         + Assign Balance
       </button>
     </div>
@@ -89,7 +89,7 @@
       </div>
 
       <!-- Department filter — hidden for Employee role -->
-      <div class="dept-wrap" *ngIf="session?.role !== 'Employee'">
+      <div class="dept-wrap" *ngIf="perms.can('leaveBalances', 'Add')">
         <select class="dept-select" [ngModel]="selectedDept" (ngModelChange)="onDeptFilter($event)">
           <option value="">All Departments</option>
           <option *ngFor="let dept of departments" [value]="dept">{{ dept }}</option>
@@ -108,13 +108,13 @@
           <tr>
             <th>#</th>
             <th>Employee</th>
-            <th *ngIf="session?.role !== 'Employee'">Department</th>
+            <th *ngIf="perms.can('leaveBalances', 'Add')">Department</th>
             <th *ngFor="let cat of categories">{{ cat.leaveCategory_Code }}</th>
           </tr>
         </thead>
         <tbody>
           <tr *ngIf="filteredGroups.length === 0">
-            <td [attr.colspan]="(session?.role !== 'Employee' ? 3 : 2) + categories.length"
+            <td [attr.colspan]="(perms.can('leaveBalances', 'Add') ? 3 : 2) + categories.length"
               style="text-align:center; padding:20px; color:var(--text-muted);">
               No balance data found.
             </td>
@@ -124,7 +124,7 @@
           <tr *ngFor="let group of paginatedGroups; let i = index">
             <td>{{ (currentPage - 1) * itemsPerPage + i + 1 }}</td>
             <td>{{ group.employeeName }}</td>
-            <td *ngIf="session?.role !== 'Employee'">
+            <td *ngIf="perms.can('leaveBalances', 'Add')">
               <span class="badge badge-dept">{{ group.department || '—' }}</span>
             </td>
             <td *ngFor="let cat of categories">

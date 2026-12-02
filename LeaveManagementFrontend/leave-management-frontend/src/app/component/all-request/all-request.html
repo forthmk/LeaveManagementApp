@@ -117,10 +117,10 @@
             <td *ngIf="canApprove">
               <ng-container *ngIf="req.leaveRequest_Status === 'Pending'; else noAction">
                 <div class="action-btns">
-                  <button class="btn btn-approve" (click)="onApprove(req.leaveRequest_Id!)">
+                  <button class="btn btn-approve" *ngIf="perms.can('allRequests', 'Approve')" (click)="onApprove(req.leaveRequest_Id!)">
                     Approve
                   </button>
-                  <button class="btn btn-reject" (click)="openRejectModal(req.leaveRequest_Id!)">
+                  <button class="btn btn-reject" *ngIf="perms.can('allRequests', 'Reject')" (click)="openRejectModal(req.leaveRequest_Id!)">
                     Reject
                   </button>
                 </div>

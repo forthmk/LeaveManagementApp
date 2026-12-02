@@ -1,11 +1,13 @@
 using Microsoft.AspNetCore.Mvc;
 using TestProject.Models;
 using TestProject.Repository;
+using TestProject.Security;
 
 namespace TestProject.Controller
 {
     [ApiController]
     [Route("api/leaveCategory")]
+    [RequireLogin]
     public class LeaveCategoryController : ControllerBase
     {
         private readonly ILeaveCategoryRepository _repo;
@@ -13,6 +15,7 @@ namespace TestProject.Controller
 
         // POST /api/leaveCategory/create
         [HttpPost("create")]
+        [RequirePermission(PermissionModules.LeaveTypes, PermissionActions.Add)]
         public async Task<IActionResult> Create([FromBody] LeaveCategoryModel category)
         {
             try
@@ -24,11 +27,17 @@ namespace TestProject.Controller
         }
 
         // PUT /api/leaveCategory/update
+        // Edit form needs Edit; the Activate/Deactivate button needs Delete. Either one may call this.
         [HttpPut("update")]
         public async Task<IActionResult> Update([FromBody] LeaveCategoryModel category)
         {
             try
             {
+                var me = await HttpContext.RequestServices.GetRequiredService<IPermissionService>().GetForCurrentUserAsync(HttpContext);
+                if (!me!.Can(PermissionModules.LeaveTypes, PermissionActions.Edit) &&
+                    !me.Can(PermissionModules.LeaveTypes, PermissionActions.Delete))
+                    return StatusCode(403, new { success = false, message = "You do not have permission to change leave types." });
+
                 var result = await _repo.UpdateLeaveCategoryAsync(category);
                 return Ok(new { success = true, data = result });
             }
@@ -63,6 +72,7 @@ namespace TestProject.Controller
 
         // PATCH /api/leaveCategory/deactivate/{id}
         [HttpPatch("deactivate/{id}")]
+        [RequirePermission(PermissionModules.LeaveTypes, PermissionActions.Delete)]
         public async Task<IActionResult> Deactivate(int id)
         {
             try

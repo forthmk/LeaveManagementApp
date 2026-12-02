@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { LoginService } from '../../services/login/login';
 import { Router } from '@angular/router';
+import { PermissionService } from '../../services/permission/permission';
 
 
 @Component({
@@ -21,7 +22,12 @@ export class LoginComponent implements OnInit {
   loading: boolean = false;
   isDarkMode: boolean = false;
 
-  constructor(private loginService: LoginService, private router: Router, private cdr: ChangeDetectorRef) {}
+  constructor(
+    private loginService: LoginService,
+    private router: Router,
+    private cdr: ChangeDetectorRef,
+    private permissions: PermissionService,
+  ) {}
 
   ngOnInit() {
     const darkmode = localStorage.getItem('darkmode');
@@ -47,19 +53,23 @@ export class LoginComponent implements OnInit {
     this.successMsg = '';
     this.loading = true;
 
+    this.permissions.clear();
     this.loginService.login(this.username, this.password).subscribe({
       next: (response: any) => {
         this.loading = false;
         this.successMsg = 'Successfully Login!';
         this.cdr.detectChanges();
-        setTimeout(() => {
-          this.router.navigate(['/dashboard']);
-        }, 1000);
+        // Load what this user may see, then open the first page they can use
+        this.permissions.load(true).subscribe(() => {
+          setTimeout(() => {
+            this.router.navigate([this.permissions.firstAllowedRoute()]);
+          }, 1000);
+        });
       },
       error: (err: any) => {
 
          this.loading = false
-          this.errorMsg = 'Invalid username or password!';
+          this.errorMsg = err?.error?.message ?? 'Invalid username or password!';
           this.cdr.detectChanges();   
 
           setTimeout(()=>{

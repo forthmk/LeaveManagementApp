@@ -2,6 +2,7 @@ import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { EmployeeService, SessionModel } from '../../services/employee/employee-service';
+import { ModuleKey, PermissionAction, PermissionService } from '../../services/permission/permission';
 
 @Component({
   selector: 'app-sidebar',
@@ -17,9 +18,16 @@ export class Sidebar implements OnInit {
   constructor(
     private employeeService: EmployeeService,
     private cdr: ChangeDetectorRef,
+    private permissions: PermissionService,
   ) {}
 
+  /** Used by the template to show/hide links. */
+  can(module: ModuleKey, action: PermissionAction = 'View'): boolean {
+    return this.permissions.can(module, action);
+  }
+
   ngOnInit(): void {
+    this.permissions.load().subscribe(() => this.cdr.detectChanges());
     this.employeeService.checkSession().subscribe({
       next: (data) => {
         this.session = data;
