@@ -9,11 +9,18 @@
 
   <ItemGroup>
     <PackageReference Include="Dapper" Version="2.1.72" />
+    <PackageReference Include="dbup-sqlserver" Version="6.0.0" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.5" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.5" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="7.0.1" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.5" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="10.1.7" />
+  </ItemGroup>
+
+  <!-- Database migrations: every .sql file in Database/Migrations is built into the app
+       and applied automatically on startup (see Database/DatabaseMigrator.cs). -->
+  <ItemGroup>
+    <EmbeddedResource Include="Database\Migrations\*.sql" />
   </ItemGroup>
 
 </Project>
