@@ -7,6 +7,8 @@ Full-stack leave management system.
 - `database/script.sql` – SQL Server schema and stored procedures (creates `LeaveManagementDB`)
 - `database/permissions-update.sql` – adds the user permission tables to an existing database
 - `sample-data/` – sample holiday upload file and report export
+- `AureliaBackend/` – Aurelia Atelier store API (.NET 10, Entity Framework Core code-first, SQL Server), see its README
+- `AureliaFrontend/` – Aurelia Atelier storefront (React + Vite + Tailwind), see its README
 
 ## Running locally
 
@@ -36,3 +38,17 @@ Approve / Reject, Export, ...). Click **Save Permissions** to apply.
   the Employees → Add permission.
 
 Existing database? Run `database/permissions-update.sql` once in SSMS (it is safe to run again).
+
+## Aurelia Atelier store
+
+A second system in this repository, built on the same backend layout. Quick start (Windows, SQL Server Express):
+
+```powershell
+cd AureliaBackend
+dotnet tool restore
+dotnet ef database update --project AureliaAtelier.Api     # creates AureliaAtelierDB + seed data
+cd AureliaAtelier.Api; dotnet run --launch-profile http     # http://localhost:5080/swagger
+
+cd ..\..\AureliaFrontend\aurelia-storefront
+npm install; npm run dev                                    # http://localhost:5173
+```
