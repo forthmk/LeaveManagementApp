@@ -89,7 +89,7 @@
         <option value="">All Teams</option>
         <option *ngFor="let d of departments">{{ d }}</option>
       </select>
-      <button class="btn btn-sm" (click)="exportCsv()">⬇ Export CSV</button>
+      <button class="btn btn-sm" *ngIf="perms.can('reports', 'Export')" (click)="exportCsv()">⬇ Export CSV</button>
     </div>
   </div>
   <div class="table-wrap">

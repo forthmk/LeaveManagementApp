@@ -1,4 +1,5 @@
 import { Component, OnInit, OnDestroy, inject, NgZone, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
+import { PermissionService } from '../../services/permission/permission';
 import { CommonModule } from '@angular/common';
 import { FormsModule, NgForm, Validators } from '@angular/forms';
 import { EmployeeService, EmployeeModel } from '../../services/employee/employee-service';
@@ -13,6 +14,9 @@ import { DepartmentApproverService, DepartmentApproverModel } from '../../servic
   changeDetection: ChangeDetectionStrategy.OnPush 
 })
 export class Employee implements OnInit, OnDestroy {
+  /** Permission checks for buttons (see Users page). */
+  readonly perms = inject(PermissionService);
+
 
   employees: EmployeeModel[] = [];
   isLoading = false;

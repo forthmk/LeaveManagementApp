@@ -1,11 +1,13 @@
 using Microsoft.AspNetCore.Mvc;
 using TestProject.Models;
 using TestProject.Repository;
+using TestProject.Security;
 
 namespace TestProject.Controller
 {
     [ApiController]
     [Route("api/departmentApprover")]
+    [RequireLogin]
     public class DepartmentApproverController : ControllerBase
     {
         private readonly IDepartmentApproverRepository _repo;
@@ -14,6 +16,7 @@ namespace TestProject.Controller
 
         // ── POST api/departmentApprover/create ────────────────────────────
         [HttpPost("create")]
+        [RequirePermission(PermissionModules.Employees, PermissionActions.Edit)]
         public async Task<IActionResult> Create([FromBody] DepartmentApproverModel deptApprover)
         {
             try
@@ -32,6 +35,7 @@ namespace TestProject.Controller
 
         // ── PUT api/departmentApprover/update ─────────────────────────────
         [HttpPut("update")]
+        [RequirePermission(PermissionModules.Employees, PermissionActions.Edit)]
         public async Task<IActionResult> Update([FromBody] DepartmentApproverModel deptApprover)
         {
             try
@@ -47,6 +51,7 @@ namespace TestProject.Controller
 
         // ── GET api/departmentApprover/getAll ─────────────────────────────
         [HttpGet("getAll")]
+        [RequirePermission(PermissionModules.Employees, PermissionActions.View)]
         public async Task<IActionResult> GetAll()
         {
             try
@@ -89,6 +94,7 @@ namespace TestProject.Controller
 
         // ── PATCH api/departmentApprover/deactivate/{id} ──────────────────
         [HttpPatch("deactivate/{id}")]
+        [RequirePermission(PermissionModules.Employees, PermissionActions.Edit)]
         public async Task<IActionResult> Deactivate(int id)
         {
             try

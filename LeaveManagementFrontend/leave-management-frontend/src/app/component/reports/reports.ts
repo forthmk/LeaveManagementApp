@@ -1,4 +1,5 @@
 import { Component, OnInit, NgZone, ChangeDetectorRef, inject } from '@angular/core';
+import { PermissionService } from '../../services/permission/permission';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { EmployeeService } from '../../services/employee/employee-service';
@@ -18,6 +19,9 @@ import {
   styleUrls: ['./reports.css']
 })
 export class Reports implements OnInit {
+  /** Permission checks for buttons (see Users page). */
+  readonly perms = inject(PermissionService);
+
 
   isLoading = false;
   session: any;

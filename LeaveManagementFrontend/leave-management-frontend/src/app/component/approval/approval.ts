@@ -1,4 +1,5 @@
 import { Component, OnInit, OnDestroy, inject, NgZone, ChangeDetectorRef, ViewEncapsulation } from '@angular/core';
+import { PermissionService } from '../../services/permission/permission';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { LeaveRequestService, LeaveRequestModel } from '../../services/fileLeave/file-leave'; // ✅ fixed import
@@ -13,6 +14,9 @@ import { EmployeeService } from '../../services/employee/employee-service';
   encapsulation: ViewEncapsulation.None
 })
 export class Pending implements OnInit, OnDestroy {
+  /** Permission checks for buttons (see Users page). */
+  readonly perms = inject(PermissionService);
+
 
   requests: LeaveRequestModel[]         = [];
   filteredRequests: LeaveRequestModel[] = [];

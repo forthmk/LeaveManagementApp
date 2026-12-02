@@ -16,7 +16,7 @@
         <button class="btn btn-secondary btn-sm" (click)="openAutoAssignModal()">
           🔍 Preview Credits
         </button>
-        <button class="btn btn-primary btn-sm" (click)="openAddForm()">+ Add Type</button>
+        <button class="btn btn-primary btn-sm" *ngIf="perms.can('leaveTypes', 'Add')" (click)="openAddForm()">+ Add Type</button>
       </div>
     </div>
 
@@ -79,8 +79,9 @@
               </span>
             </td>
             <td style="display:flex; gap:5px;">
-              <button class="btn btn-sm" (click)="openEditForm(cat)">Edit</button>
+              <button class="btn btn-sm" *ngIf="perms.can('leaveTypes', 'Edit')" (click)="openEditForm(cat)">Edit</button>
               <button class="btn btn-sm"
+                *ngIf="perms.can('leaveTypes', 'Delete')"
                 [class.btn-danger]="cat.leaveCategory_Status === 'Active'"
                 [class.btn-success]="cat.leaveCategory_Status !== 'Active'"
                 (click)="confirmToggleStatus(cat)">

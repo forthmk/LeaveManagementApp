@@ -5,6 +5,7 @@ Full-stack leave management system.
 - `LeaveManagementBackend/` – ASP.NET Core Web API (.NET 10, Dapper, SQL Server)
 - `LeaveManagementFrontend/leave-management-frontend/` – Angular frontend
 - `database/script.sql` – SQL Server schema and stored procedures (creates `LeaveManagementDB`)
+- `database/permissions-update.sql` – adds the user permission tables to an existing database
 - `sample-data/` – sample holiday upload file and report export
 
 ## Running locally
@@ -17,3 +18,21 @@ Full-stack leave management system.
 
 For deployment, provide the production connection string through an environment variable
 (`ConnectionStrings__DefaultConnection`) instead of committing it.
+
+## Users & permissions
+
+Admins can open **Management → Users**, click **Edit** on a person and choose, per page,
+whether they get access and which actions they can do (View / Add / Edit / Delete,
+Approve / Reject, Export, ...). Click **Save Permissions** to apply.
+
+- Admins always have full access (to limit someone, remove their Admin role in Employees).
+- People nobody has customised use their role's defaults, which match how the app worked before:
+  employees get Team Calendar, Leave Balances and My Requests; approvers also get
+  All Requests (approve/reject), Reports and balance assignment.
+- **Reset to role defaults** in the dialog removes someone's custom permissions.
+- The backend checks these permissions on every API call, so hiding a button is not the only protection.
+- If the database is empty, the first account created through `POST /api/employee/create`
+  becomes an Admin and can be created without logging in. After that, adding employees needs
+  the Employees → Add permission.
+
+Existing database? Run `database/permissions-update.sql` once in SSMS (it is safe to run again).

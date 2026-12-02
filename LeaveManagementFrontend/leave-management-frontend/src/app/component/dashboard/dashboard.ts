@@ -2,6 +2,7 @@ import {
   Component, OnInit, OnDestroy, inject,
   NgZone, ChangeDetectorRef, ViewEncapsulation
 } from '@angular/core';
+import { PermissionService } from '../../services/permission/permission';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -22,6 +23,9 @@ import { HolidayService, HolidayModel } from '../../services/holiday/holidays';
   encapsulation: ViewEncapsulation.None
 })
 export class Dashboard implements OnInit, OnDestroy {
+  /** Permission checks for buttons (see Users page). */
+  readonly perms = inject(PermissionService);
+
 
   session:    SessionModel | null = null;
   employeeId  = 0;
@@ -134,9 +138,10 @@ private computeStats(){
         this.loadBalances();
         this.loadRecentRequests();
         this.loadAll();
-        if (s.role === 'Approver' || s.role === 'Admin') {
-          this.loadPendingApprovals();
-        }
+        this.perms.load().subscribe(() => {
+          if (this.perms.can('allRequests')) this.loadPendingApprovals();
+          this.cdr.detectChanges();
+        });
         this.cdr.detectChanges();
       }),
       error: () => this.ngZone.run(() => this.router.navigate(['/login']))

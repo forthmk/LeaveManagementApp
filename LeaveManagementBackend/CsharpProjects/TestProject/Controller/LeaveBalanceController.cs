@@ -1,18 +1,32 @@
 using Microsoft.AspNetCore.Mvc;
 using TestProject.Models;
 using TestProject.Repository;
+using TestProject.Security;
 
 namespace TestProject.Controller
 {
     [ApiController]
     [Route("api/leaveBalance")]
+    [RequireLogin]
     public class LeaveBalanceController : ControllerBase
     {
         private readonly ILeaveBalanceRepository _repo;
-        public LeaveBalanceController(ILeaveBalanceRepository repo) { _repo = repo; }
+        private readonly IPermissionService _permissions;
+        public LeaveBalanceController(ILeaveBalanceRepository repo, IPermissionService permissions)
+        {
+            _repo = repo;
+            _permissions = permissions;
+        }
+
+        private int Me => HttpContext.CurrentEmployeeId();
+
+        // People who can assign credits (Leave Balances > Add) can see everyone's balances.
+        private async Task<bool> CanManageBalances() =>
+            (await _permissions.GetForCurrentUserAsync(HttpContext))!.Can(PermissionModules.LeaveBalances, PermissionActions.Add);
 
         // POST /api/leaveBalance/create
         [HttpPost("create")]
+        [RequirePermission(PermissionModules.LeaveBalances, PermissionActions.Add)]
         public async Task<IActionResult> Create([FromBody] EmployeeLeaveBalanceModel leaveBalance)
         {
             try
@@ -25,6 +39,7 @@ namespace TestProject.Controller
 
         // PUT /api/leaveBalance/update
         [HttpPut("update")]
+        [RequirePermission(PermissionModules.LeaveBalances, PermissionActions.Add)]
         public async Task<IActionResult> Update([FromBody] EmployeeLeaveBalanceModel leaveBalance)
         {
             try
@@ -44,6 +59,8 @@ namespace TestProject.Controller
                 var result = await _repo.GetLeaveBalanceByIdAsync(id);
                 if (result == null)
                     return NotFound(new { success = false, message = "Leave balance not found." });
+                if (result.employee_Id != Me && !await CanManageBalances())
+                    return StatusCode(403, new { success = false, message = "You can only view your own balance." });
                 return Ok(new { success = true, data = result });
             }
             catch (Exception ex) { return BadRequest(new { success = false, message = ex.Message }); }
@@ -56,6 +73,8 @@ namespace TestProject.Controller
             try
             {
                 var result = await _repo.GetAllLeaveBalancesAsync();
+                if (!await CanManageBalances())
+                    result = result.Where(b => b.employee_Id == Me).ToList();
                 return Ok(new { success = true, data = result });
             }
             catch (Exception ex) { return BadRequest(new { success = false, message = ex.Message }); }
@@ -67,6 +86,8 @@ namespace TestProject.Controller
         {
             try
             {
+                if (employeeId != Me && !await CanManageBalances())
+                    return StatusCode(403, new { success = false, message = "You can only view your own balance." });
                 var result = await _repo.GetLeaveBalancesByEmployeeAsync(employeeId);
                 return Ok(new { success = true, data = result });
             }
@@ -80,6 +101,8 @@ namespace TestProject.Controller
         {
             try
             {
+                if (employeeId != Me && !await CanManageBalances())
+                    return StatusCode(403, new { success = false, message = "You can only view your own balance." });
                 var result = await _repo.GetBalanceByEmployeeAndCategoryAsync(
                     employeeId, categoryId, year);
                 if (result == null)
@@ -95,6 +118,8 @@ namespace TestProject.Controller
         {
             try
             {
+                if (!(await _permissions.GetForCurrentUserAsync(HttpContext))!.IsAdmin)
+                    return StatusCode(403, new { success = false, message = "Admin access required." });
                 var result = await _repo.DeductLeaveBalanceAsync(
                     request.employee_Id,
                     request.leaveCategory_Id,

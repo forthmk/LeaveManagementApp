@@ -1,0 +1,159 @@
+<!-- users.html — list of users and the Grant Permission dialog -->
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Users &amp; Permissions</div>
+      <div class="um-subtitle">Choose what each person can see and do. Admins always have full access.</div>
+    </div>
+    <input class="um-search" type="text" placeholder="Search users..."
+      [ngModel]="search()" (ngModelChange)="search.set($event)" />
+  </div>
+
+  @if (isLoading()) {
+    <div class="um-empty">Loading users...</div>
+  } @else {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="um-sortable" (click)="setSort('name')">Full Name <span>{{ sortIcon('name') }}</span></th>
+            <th class="um-sortable" (click)="setSort('username')">Username <span>{{ sortIcon('username') }}</span></th>
+            <th>Department</th>
+            <th class="um-sortable" (click)="setSort('status')">Status <span>{{ sortIcon('status') }}</span></th>
+            <th>Access</th>
+            <th class="um-sortable" (click)="setSort('date')">Date <span>{{ sortIcon('date') }}</span></th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (u of filteredUsers(); track u.employee_Id) {
+            <tr>
+              <td>
+                <div class="um-person">
+                  <div class="um-avatar">{{ initials(u.employee_FullName) }}</div>
+                  <div>
+                    <div class="um-name">{{ u.employee_FullName }}</div>
+                    <div class="um-role">{{ roleLabel(u) }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>{{ u.employee_UserName }}</td>
+              <td>{{ u.employee_Department }}</td>
+              <td>
+                <span class="badge" [class.badge-active]="u.employee_Status === 'Active'"
+                  [class.badge-inactive]="u.employee_Status !== 'Active'">
+                  {{ u.employee_Status === 'Active' ? 'Active' : 'Inactive' }}
+                </span>
+              </td>
+              <td><span class="um-access" [class.um-access--custom]="u.hasCustomPermissions && !u.isAdmin">{{ accessLabel(u) }}</span></td>
+              <td>{{ formatDate(u.createdAt) }}</td>
+              <td>
+                <button class="btn btn-primary btn-sm" (click)="openEdit(u)">
+                  {{ permissions.can('users', 'Edit') ? 'Edit' : 'View' }}
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="7" class="um-empty">No users found.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+
+<!-- ── Grant Permission dialog ── -->
+@if (dialogOpen()) {
+  <div class="um-backdrop" (click)="closeDialog()">
+    <div class="um-dialog" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="um-dialog-title">
+      <div class="um-dialog-header">
+        <div>
+          <h3 id="um-dialog-title">Grant Permission</h3>
+          @if (selected(); as user) {
+            <div class="um-dialog-user">{{ user.employee_FullName }} · {{ roleLabel(user) }}</div>
+          }
+        </div>
+        <button class="um-close" (click)="closeDialog()" aria-label="Close">✕</button>
+      </div>
+
+      <input class="um-search um-search--full" type="text" placeholder="Search permissions..."
+        [ngModel]="moduleSearch()" (ngModelChange)="moduleSearch.set($event)" />
+
+      @if (selected(); as user) {
+        @if (user.isAdmin) {
+          <div class="um-note">Administrators always have full access. To limit this person, remove the Admin role in Employees.</div>
+        } @else if (!user.isEditable) {
+          <div class="um-note">You can't change your own permissions. Ask another admin.</div>
+        } @else if (!permissions.can('users', 'Edit')) {
+          <div class="um-note">You can view these permissions but not change them.</div>
+        } @else if (!user.isCustom) {
+          <div class="um-note um-note--info">Using the default permissions for the {{ roleLabel(user) }} role. Saving sets custom permissions for this person.</div>
+        }
+      }
+
+      @if (dialogError()) {
+        <div class="um-error">{{ dialogError() }}</div>
+      }
+
+      <div class="um-modules">
+        @if (dialogLoading()) {
+          <div class="um-empty">Loading permissions...</div>
+        }
+        @for (m of visibleModules(); track m.info.module_Key) {
+          <div class="um-module" [class.um-module--on]="m.perm.can_Access" [class.um-module--locked]="m.locked">
+            <div class="um-module-top">
+              <div>
+                <div class="um-module-name">{{ m.info.module_Name }}</div>
+                @if (m.info.module_Description) {
+                  <div class="um-module-desc">{{ m.info.module_Description }}</div>
+                }
+                @if (m.lockReason) {
+                  <div class="um-module-desc um-module-warn">{{ m.lockReason }}</div>
+                }
+              </div>
+              <label class="um-check um-check--grant">
+                <input type="checkbox" [checked]="m.perm.can_Access"
+                  [disabled]="m.locked || !permissions.can('users', 'Edit')"
+                  (change)="toggleAccess(m, $any($event.target).checked)" />
+                Grant Access
+              </label>
+            </div>
+            @if (showActions(m)) {
+              <div class="um-actions">
+                @for (a of m.info.actions; track a) {
+                  <label class="um-check" [class.um-check--off]="!m.perm.can_Access">
+                    <input type="checkbox" [checked]="hasAction(m, a)"
+                      [disabled]="m.locked || !m.perm.can_Access || a === 'View' || !permissions.can('users', 'Edit')"
+                      (change)="toggleAction(m, a, $any($event.target).checked)" />
+                    {{ actionLabel(m.info.module_Key, a) }}
+                  </label>
+                }
+              </div>
+            }
+          </div>
+        } @empty {
+          @if (!dialogLoading()) {
+            <div class="um-empty">No permissions match your search.</div>
+          }
+        }
+      </div>
+
+      <div class="um-dialog-footer">
+        @if (selected()?.isEditable && selected()?.isCustom && permissions.can('users', 'Edit')) {
+          <button class="btn um-btn-link" (click)="resetToDefaults()" [disabled]="saving()">Reset to role defaults</button>
+        }
+        <span class="um-spacer"></span>
+        <button class="btn" (click)="closeDialog()" [disabled]="saving()">Cancel</button>
+        @if (selected()?.isEditable && permissions.can('users', 'Edit')) {
+          <button class="btn btn-primary" (click)="save()" [disabled]="saving() || dialogLoading()">
+            {{ saving() ? 'Saving...' : 'Save Permissions' }}
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+}
+
+@if (toast(); as t) {
+  <div class="um-toast" [class.um-toast--error]="t.type === 'error'">{{ t.message }}</div>
+}

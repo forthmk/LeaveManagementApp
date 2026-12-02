@@ -1,4 +1,5 @@
-import { Component, OnInit, OnDestroy, ViewChild, ElementRef, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, ViewChild, ElementRef, ChangeDetectorRef, inject } from '@angular/core';
+import { PermissionService } from '../../services/permission/permission';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { HolidayService, HolidayModel } from '../../services/holiday/holidays';
@@ -15,6 +16,9 @@ interface CsvRow extends HolidayModel {
   styleUrls: ['./holidays.css']
 })
 export class HolidaysComponent implements OnInit, OnDestroy {
+  /** Permission checks for buttons (see Users page). */
+  readonly perms = inject(PermissionService);
+
 
   @ViewChild('csvFileInput') csvFileInput!: ElementRef<HTMLInputElement>;
 

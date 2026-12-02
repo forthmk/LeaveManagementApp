@@ -121,17 +121,11 @@ namespace TestProject.Repository
             var employee = employees.FirstOrDefault(e =>
                 e.employee_UserName.Equals(userName, StringComparison.OrdinalIgnoreCase));
 
-            // ── DEBUG ─────────────────────────────────────────────────────────
-            Console.WriteLine($"Employee found: {employee?.employee_UserName}");
-            Console.WriteLine($"DB Password hash: {employee?.employee_Password}");
-            Console.WriteLine($"DB Password is null: {employee?.employee_Password == null}");
-            Console.WriteLine($"DB Password is empty: {employee?.employee_Password == ""}");
             // ─────────────────────────────────────────────────────────────────
 
             if (employee == null) return null;
 
             bool isValid = PasswordHasher.Verify(password, employee.employee_Password);
-            Console.WriteLine($"Password valid: {isValid}");
 
             if (!isValid) return null;
             return employee;

@@ -4,52 +4,58 @@
     <p>Management System v1.0</p>
   </div>
 
-  <!-- ── EMPLOYEE section — visible to ALL roles ── -->
-  <div class="sidebar-section">
+  <!-- Each link shows only if the user has that permission (managed on the Users page) -->
+
+  <!-- ── EMPLOYEE section ── -->
+  <div class="sidebar-section" *ngIf="can('teamCalendar') || can('leaveBalances') || can('myRequests')">
     <span class="section-label">EMPLOYEE</span>
-    <a routerLink="/dashboard" routerLinkActive="active" class="nav-item">
+    <a *ngIf="can('teamCalendar')" routerLink="/dashboard" routerLinkActive="active" class="nav-item">
       <span class="nav-icon">📅</span> Team Calendar
     </a>
-    <a routerLink="/fileLeave" routerLinkActive="active" class="nav-item hidden">
+    <a *ngIf="can('myRequests', 'Add')" routerLink="/fileLeave" routerLinkActive="active" class="nav-item hidden">
       <span class="nav-icon">✎</span> File Leave
     </a>
-    <a routerLink="/leaveBalances" routerLinkActive="active" class="nav-item">
+    <a *ngIf="can('leaveBalances')" routerLink="/leaveBalances" routerLinkActive="active" class="nav-item">
       <span class="nav-icon">◇</span> Leave Balances
     </a>
 
-    <a routerLink="/myRequests" routerLinkActive="active" class="nav-item">
+    <a *ngIf="can('myRequests')" routerLink="/myRequests" routerLinkActive="active" class="nav-item">
       <span class="nav-icon">☰</span> My Requests
     </a>
   </div>
 
-  <!-- ── MANAGEMENT section — Approver and Admin only ── -->
-  <div class="sidebar-section" *ngIf="canManage">
+  <!-- ── ADMIN section (requests and reports) ── -->
+  <div class="sidebar-section" *ngIf="can('allRequests') || can('reports')">
     <span class="section-label">Admin</span>
-    <a routerLink="/pendingApprovals" routerLinkActive="active" class="nav-item hidden">
+    <a *ngIf="can('allRequests')" routerLink="/pendingApprovals" routerLinkActive="active" class="nav-item hidden">
       <span class="nav-icon">⏳</span> Pending Approvals
       <span class="badge"></span>
     </a>
-    <a routerLink="/allRequests" routerLinkActive="active" class="nav-item">
+    <a *ngIf="can('allRequests')" routerLink="/allRequests" routerLinkActive="active" class="nav-item">
       <span class="nav-icon">⊞</span> All Requests
     </a>
 
-    <a routerLink="/reports" routerLinkActive="active" class="nav-item">
+    <a *ngIf="can('reports')" routerLink="/reports" routerLinkActive="active" class="nav-item">
        <span class="nav-icon">📊</span> Reports
     </a>
   </div>
 
-  <!-- ── ADMIN section — Admin only ── -->
-  <div class="sidebar-section" *ngIf="isAdmin">
+  <!-- ── MANAGEMENT section ── -->
+  <div class="sidebar-section" *ngIf="can('employees') || can('leaveTypes') || can('holidays') || can('users')">
     <span class="section-label">Management</span>
-    <a routerLink="/employee" routerLinkActive="active" class="nav-item">
+    <a *ngIf="can('employees')" routerLink="/employee" routerLinkActive="active" class="nav-item">
        <span class="nav-icon">👥</span> Employees
     </a>
-    <a routerLink="/leaveTypes" routerLinkActive="active" class="nav-item">
+    <a *ngIf="can('leaveTypes')" routerLink="/leaveTypes" routerLinkActive="active" class="nav-item">
       <span class="nav-icon">⚙</span> Leave Types
     </a>
-  
-      <a routerLink="/holidays" routerLinkActive="active" class="nav-item">
+
+    <a *ngIf="can('holidays')" routerLink="/holidays" routerLinkActive="active" class="nav-item">
        <span class="nav-icon">🎉</span> Holidays
+    </a>
+
+    <a *ngIf="can('users')" routerLink="/users" routerLinkActive="active" class="nav-item">
+       <span class="nav-icon">🔐</span> Users
     </a>
   </div>
 

@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Http;
 using TestProject.Repository;
+using TestProject.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
@@ -38,6 +39,8 @@ builder.Services.AddScoped<ILeaveBalanceRepository>(_ => new LeaveBalanceReposit
 builder.Services.AddScoped<IApprovalRepository>(_ => new ApprovalRepository(connectionString));
 builder.Services.AddScoped<IDepartmentApproverRepository>(_ => new DepartmentApproverRepository(connectionString));
 builder.Services.AddScoped<ICalendarRepository>(_ => new CalendarRepository(connectionString));
+builder.Services.AddScoped<IPermissionRepository>(_ => new PermissionRepository(connectionString));
+builder.Services.AddScoped<IPermissionService, PermissionService>();
 builder.Services.AddScoped<IReportsRepository>(sp =>
     new ReportsRepository(builder.Configuration.GetConnectionString("DefaultConnection")!));
 

@@ -150,8 +150,8 @@
         </div>
 
         <div class="req-actions" *ngIf="req.leaveRequest_Status === 'Pending'">
-          <button class="btn btn-sm btn-approve" (click)="approve(req.leaveRequest_Id!)">✓ Approve</button>
-          <button class="btn btn-sm btn-reject" (click)="openRejectModal(req.leaveRequest_Id!)">✕ Reject</button>
+          <button class="btn btn-sm btn-approve" *ngIf="perms.can('allRequests', 'Approve')" (click)="approve(req.leaveRequest_Id!)">✓ Approve</button>
+          <button class="btn btn-sm btn-reject" *ngIf="perms.can('allRequests', 'Reject')" (click)="openRejectModal(req.leaveRequest_Id!)">✕ Reject</button>
           <button class="btn btn-sm" (click)="openDetails(req)">View Details</button>
         </div>
 
